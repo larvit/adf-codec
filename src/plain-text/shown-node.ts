@@ -23,6 +23,6 @@ export function shownCard(node: AdfNode): string | undefined {
 	return text === undefined || url === undefined || url === text ? text : `${text} (${url})`
 }
 
-export function taskMarker(item: AdfNode): string {
+export function taskBullet(item: AdfNode): string {
 	return nodeAttrs(item)['state'] === 'DONE' ? '☑ ' : '☐ '
 }

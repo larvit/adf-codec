@@ -1,8 +1,9 @@
 import type { AdfDocument, AdfNode } from '../adf/document.ts'
 import type { Layout } from './layout.ts'
-import { bulletLists, cellTypes, layoutOf } from './layout.ts'
+import { bulletLists, layoutOf } from './layout.ts'
+import { cellTypes, levelsBelow } from '../adf/nesting-level.ts'
 import { failure, success, type ConvertErrorPath, type Result } from '../result.ts'
-import { imageText, linkSuffix, shownCard, taskMarker } from './shown-node.ts'
+import { imageText, linkSuffix, shownCard, taskBullet } from './shown-node.ts'
 import { largestNesting } from '../nesting.ts'
 import { linkAttrs, type LinkAttrs } from '../adf/mark-attributes.ts'
 import { longestOutput, tooLong } from '../length-bound.ts'
@@ -11,7 +12,7 @@ import { shownLink, shownText, shownUrl, visibleText } from '../adf/shown-text.t
 
 // `parent`: the place of the node holding this one.
 type Place = { index: number; parent: Place | undefined }
-// `gap`: the line feeds the next text needs before it at least; `leave`: the state to restore after a list item, and its `length` at the start, which shows whether it wrote anything; `leaveCell`: the cell to restore after a table cell, with the `gap` and `literal` to restore too where the cell wrote no text; `separator`: the bar between two cells of a row; `marker`: the marker this node has in its list; `suffix`: text written right after this node; `depth`: the sum of `layoutOf`'s `level` over the nodes holding this one; `place`: where the node stands, from which a refusal's path is built.
+// `gap`: the line feeds the next text needs before it at least; `leave`: the state to restore after a list item, and its `length` at the start, which shows whether it wrote anything; `leaveCell`: the cell to restore after a table cell, with the `gap` and `literal` to restore too where the cell wrote no text; `separator`: the bar between two cells of a row; `marker`: the marker this node has in its list; `suffix`: text written right after this node; `depth`: the sum of `levelsBelow` over the nodes holding this one; `place`: where the node stands, from which a refusal's path is built.
 type Step =
 	| { kind: 'gap'; lines: number }
 	| { kind: 'leave'; indent: string; lead: string | undefined; length: number }
@@ -38,7 +39,7 @@ export function adfToPlainText(document: AdfDocument): Result<string> {
 // A stack rather than recursion (docs/decisions.md §Nothing recurses unbounded). Text is written the moment it is met.
 function writeText(content: readonly AdfNode[]): Result<string> {
 	const writing: Writing = { cell: undefined, gap: 0, indent: '', lead: undefined, length: 0, literal: 0, pieces: [] }
-	const pending: Step[] = childSteps(content, { level: 1, lines: 2 }, 0, undefined, () => undefined).reverse()
+	const pending: Step[] = childSteps(content, { lines: 2 }, 0, undefined, () => undefined).reverse()
 	for (let step = pending.pop(); step !== undefined; step = pending.pop()) {
 		if (step.kind === 'node') {
 			const refusal = openNode(writing, step, pending)
@@ -118,8 +119,7 @@ function endBeforeLineFeeds(text: string): number {
 }
 
 function stepsWithin(node: AdfNode, depth: number, place: Place | undefined): Step[] {
-	const layout = layoutOf(node)
-	return childSteps(nodeContent(node), layout, depth + layout.level, place, markerFor(node))
+	return childSteps(nodeContent(node), layoutOf(node), depth + levelsBelow(node), place, markerFor(node))
 }
 
 // The steps for `nodes` in document order, `layout.lines` line feeds apart, or bar-separated where the layout holds cells.
@@ -161,7 +161,7 @@ function markerFor(node: AdfNode): (index: number, child: AdfNode) => string | u
 }
 
 function bulletOf(item: AdfNode): string {
-	return item.type === 'blockTaskItem' || item.type === 'taskItem' ? taskMarker(item) : '• '
+	return item.type === 'blockTaskItem' || item.type === 'taskItem' ? taskBullet(item) : '• '
 }
 
 function pathTo(place: Place | undefined): ConvertErrorPath {
