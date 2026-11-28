@@ -161,6 +161,10 @@ test('writes an item holding an empty list before its text as that text', () => 
 	assert.equal(plain(adfToPlainText(document(bullets(item(bullets(item()), line('x')))))), '• x')
 })
 
+test('writes a hard break in an unknown block of inline content as a line feed', () => {
+	assert.equal(plain(adfToPlainText(document({ content: [text('a'), { type: 'hardBreak' }, text('b')], type: 'unknownBlock' }))), 'a\nb')
+})
+
 test('writes the nodes of an unknown inline container on one line', () => {
 	const inline: AdfNode = paragraph({ text: 'a', type: 'unknownInline' }, { text: 'b', type: 'unknownInline' })
 	assert.equal(plain(adfToPlainText(document(inline))), 'ab')

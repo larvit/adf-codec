@@ -867,6 +867,20 @@ test('the lossy writer writes a block holding 200,000 blocks', () => {
 	assert.equal(result.ok ? result.value.length : result.error.code, wide * 3 - 2)
 })
 
+test('the lossy writer writes the text a table or a row holds directly after the table', () => {
+	const row: AdfNode = { content: [cell('tableCell', paragraph(text('c')))], type: 'tableRow' }
+	assert.equal(lossy({ content: [{ content: [...(row.content ?? []), text('KEPT-ROW')], type: 'tableRow' }], type: 'table' }), '|c|\n\nKEPT-ROW')
+	assert.equal(lossy({ content: [row, text('KEPT-TABLE')], type: 'table' }), '|c|\n\nKEPT-TABLE')
+})
+
+for (const type of ['listItem', 'tableCell']) {
+	test(`the lossy writer writes a ${type} nested directly in its kind 20,000 times, a paragraph in each`, () => {
+		const chain = wrapped<AdfNode[]>(20_000, [], (inner) => [paragraph(text('a')), { content: inner, type }, text('b')])
+		const result = adfToLossyJiraWiki(document(...chain))
+		assert.equal(result.ok ? result.value : result.error.code, `${'a\n\n'.repeat(20_000)}${'b\n\n'.repeat(20_000)}`.slice(0, -2))
+	})
+}
+
 test('the lossy writer parts the lines of a code block in a table cell by hard breaks, an empty line included', () => {
 	assert.equal(lossy(table({}, [{ content: [paragraph(text('a')), code('java', 'b\n\nc')], type: 'tableCell' }])), '|a\\\\b\\\\ \\\\c|')
 })

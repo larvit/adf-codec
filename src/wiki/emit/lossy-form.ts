@@ -1,6 +1,6 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import { blockNodeModel, isHeadingLevel } from '../../adf/block-nodes.ts'
-import { cellTypes, layoutOf } from '../../plain-text/layout.ts'
+import { cellTypes, itemTypes, layoutOf } from '../../plain-text/layout.ts'
 import { codeLanguages, linkedAddress, panelColours, spellableAlt, spellableImageUrl, spellableUrl, storedHref } from '../spellings.ts'
 import { failure, success, type ConvertErrorPath, type Result } from '../../result.ts'
 import { identicalMark, identicalMarks, mergeAdjacentText, nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
@@ -51,22 +51,33 @@ function pathTo(place: Place): ConvertErrorPath {
 // A stack rather than recursion (docs/decisions.md §Nothing recurses unbounded): every block is gathered before the blocks it holds, then reduced after them, so a block's reduction reads only blocks already reduced.
 function reducedBlocks(content: readonly AdfNode[]): AdfNode[] {
 	const gathered: AdfNode[] = []
-	const pending: AdfNode[] = notLoose(content)
+	const pending: AdfNode[] = heldBlocks(content)
 	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
 		gathered.push(node)
-		append(pending, heldBlocks(node))
+		if (blockNodeModel(node.type)?.contentModel !== 'inline') append(pending, heldBlocks(nodeContent(node)))
 	}
 	const reduction: Reduction = new Map()
 	for (const node of gathered.reverse()) reduction.set(node, block(node, reduction))
 	return blocks(content, reduction)
 }
 
-// The blocks whose reduced form the reduction of `node` reads: none where that reduction reads `node`'s content as one line, so a deep line isn't reduced at every level.
-function heldBlocks(node: AdfNode): AdfNode[] {
-	return blockNodeModel(node.type)?.contentModel === 'inline' ? [] : notLoose(nodeContent(node))
+// The blocks whose reduced form `blocks` reads for `content`: `blocks` reads an item or a cell as the nodes it holds, so each is replaced by the blocks it holds.
+function heldBlocks(content: readonly AdfNode[]): AdfNode[] {
+	const held: AdfNode[] = []
+	const pending: AdfNode[] = notLoose(content)
+	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+		if (standsAsItsBlocks(node)) append(pending, notLoose(nodeContent(node)))
+		else held.push(node)
+	}
+	return held
 }
 
-// `reducedBlocks` reduces every block `heldBlocks` names before the block holding it.
+// An item or a cell adds no level (spec/wiki.md, The lossy writer), so a chain of them is unbounded: none takes a reduction of its own, which would copy all it holds at every level.
+function standsAsItsBlocks(node: AdfNode): boolean {
+	return cellTypes.includes(node.type) || itemTypes.includes(node.type)
+}
+
+// `reducedBlocks` reduces every block `heldBlocks` names before the block holding it. A block of inline content is read as one line, so the blocks it holds are never reduced, and a deep line isn't reduced at every level.
 function reducedBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
 	return reduction.get(node) ?? []
 }
@@ -102,11 +113,18 @@ function blocks(nodes: readonly AdfNode[], reduction: Reduction): AdfNode[] {
 		if (loose.length > 0) reduced.push(paragraph(inlines(loose)))
 		loose = []
 	}
-	for (const node of nodes) {
-		if (isLoose(node)) loose.push(node)
+	// `undefined` ends the content of an item or a cell, where its last line closes.
+	const pending: (AdfNode | undefined)[] = [...nodes].reverse()
+	while (pending.length > 0) {
+		const node = pending.pop()
+		if (node !== undefined && isLoose(node)) loose.push(node)
 		else {
 			closeLoose()
-			append(reduced, reducedBlock(node, reduction))
+			if (node !== undefined && standsAsItsBlocks(node)) {
+				append(reduced, ownText(node))
+				pending.push(undefined)
+				append(pending, [...nodeContent(node)].reverse())
+			} else if (node !== undefined) append(reduced, reducedBlock(node, reduction))
 		}
 	}
 	closeLoose()
@@ -146,9 +164,12 @@ function block(node: AdfNode, reduction: Reduction): AdfNode[] {
 function otherBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
 	const content = nodeContent(node)
 	if (blockNodeModel(node.type)?.contentModel === 'inline') return [paragraph(inlines(content))]
+	return [...ownText(node), ...blocks(content, reduction)]
+}
+
+function ownText(node: AdfNode): AdfNode[] {
 	const shown = shownCard(node) ?? node.text
-	const own = shown === undefined ? [] : [paragraph(inlines(textNodes(shown, [])))]
-	return [...own, ...blocks(content, reduction)]
+	return shown === undefined ? [] : [paragraph(inlines(textNodes(shown, [])))]
 }
 
 // A loop, since `push(...items)` throws past the engine's argument limit (docs/decisions.md §Nothing spreads an unbounded array).
@@ -271,7 +292,7 @@ function table(rows: readonly AdfNode[], reduction: Reduction): AdfNode[] {
 	const after: AdfNode[] = []
 	for (const row of rows) {
 		if (row.type === 'tableRow') append(spelled, tableRow(row, after, reduction))
-		else append(after, reducedBlock(row, reduction))
+		else append(after, blocks([row], reduction))
 	}
 	return [...(spelled.length === 0 ? [] : [{ attrs: plainTable, content: spelled, type: 'table' }]), ...after]
 }
@@ -280,7 +301,7 @@ function tableRow(row: AdfNode, after: AdfNode[], reduction: Reduction): AdfNode
 	const cells: AdfNode[] = []
 	for (const cell of nodeContent(row)) {
 		if (cellTypes.includes(cell.type)) cells.push({ content: [paragraph(joinedLines(blocks(nodeContent(cell), reduction).flatMap(lines)))], type: cell.type })
-		else append(after, reducedBlock(cell, reduction))
+		else append(after, blocks([cell], reduction))
 	}
 	return cells.length === 0 ? [] : [{ content: cells, type: 'tableRow' }]
 }
