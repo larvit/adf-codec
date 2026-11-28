@@ -75,14 +75,15 @@ Found by the technical-principles audit of item 78, 2026-10-05.
 
 ### 178. Reach the comprehension floor: move the reasoning behind the emitter's fallback and escape loops into the code that runs them, so each reads on its own.
 
-The scoring runs at 1475160 (PR #246) averaged 6.00 and 5.88 overall, under the 7.0 floor; Self-sufficiency scored lowest, at 5.25 in the second run, then Locality at 5.38. Make these places, the ones the seats named most, easier to read:
+The scoring runs at f28819b4 (PR #249) averaged 5.88 and 5.63 overall, under the 7.0 floor; Self-sufficiency scored lowest, at 5.13 in the second run, then Locality at 5.25. Make these places, the ones the seats named most, easier to read:
 
 - `src/markdown/emit/unspellable-runs.ts:223` `pairStanding` / `pairVerdicts`: all eight seats named it. The case analysis behind the two sweeps lives only in `docs/decisions.md`. State it in the types or the code as a named case table, one reason per row, with one vocabulary for the four standings and three verdicts.
-- `src/markdown/emit/inline-line.ts:123` `settledLine`: fallbacks change state out of sight, and the lossless writer and the portable reducer share it through three type parameters. Make each pass's state an explicit value, with the 32-pass bound and its give-up visible where it holds.
+- `src/markdown/emit/inline-line.ts:123` `settledLine`: all eight seats named it. The lossless writer and the portable reducer share it through three type parameters, and the read-back fixpoint it drives spreads over `inline-line.ts`, `line-escaping.ts` and `unspellable-runs.ts` with no file named for it. Give the fixpoint one home whose first comment states its invariant, with the 32-pass bound, why the loop ends before it, and its give-up visible where they hold.
 - `src/markdown/emit/line-escaping.ts:99` `readBack`: say in the code why three escape passes suffice.
-- `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: keep its take, ask and depth rebasing in one type, apart from the four look-alike result types at `:23`.
-- `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: say in the code what happens where it and `trimPass` disagree.
-- `src/markdown/inline-content.ts:45` `parseInlineContent`: the inline reader sits loose at the `markdown/` root, beside a second `inline-content.ts` in `parse/`. Give it a directory and a name of its own.
+- `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: seven seats named it. A read drops the entry and a hit skips the walk's depth guards. Keep its take, ask and depth rebasing in one type whose name says a read uses the entry up, apart from the four look-alike result types at `:23`.
+- `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: six seats named it. It is correct only while it agrees with `trimPass`, and nothing states or enforces that. Say in the code why it runs in rounds, what ends them, and what happens where it and `trimPass` disagree.
+- `src/markdown/inline-content.ts:45` `parseInlineContent`: the inline reader sits loose at the `markdown/` root, beside a second `inline-content.ts` in `parse/` that six seats opened by mistake. Give the shared inline reader a directory of its own, and `src/markdown/parse/inline-content.ts:11` `readInlineContent` a file name of its own.
+- `src/html/parse/foreign.ts:110` `headContent`: the comment above it describes `hiddenElements`. Move it there.
 
 Keep every output byte-identical: the round-trip properties and the CommonMark suite must pass unchanged.
 
