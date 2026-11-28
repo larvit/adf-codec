@@ -33,7 +33,10 @@ export function adfToHtml(document: AdfDocument): Result<string> {
 
 // A stack rather than recursion, since each level would cost several frames: a block returns its pieces in document order, and only this loop pushes them.
 function writeHtml(document: AdfDocument, content: readonly AdfNode[] | undefined): Result<string> {
-	if (content === undefined) return success(`${carryElement('div', serializeCanonicalJson(document, 'compact'), carryContent(document, 'div'))}\n`)
+	if (content === undefined) {
+		const json = serializeCanonicalJson(document, 'compact')
+		return json.ok ? success(`${carryElement('div', json.value, carryContent(document, 'div'))}\n`) : json
+	}
 	const pending: Pending[] = content.length === 0 ? [] : [...blockPieces(content, [], 0), '\n'].reverse()
 	let html = ''
 	for (let next = pending.pop(); next !== undefined; next = pending.pop()) {

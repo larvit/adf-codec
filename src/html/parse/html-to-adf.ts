@@ -25,7 +25,6 @@ import { readImageAttributes } from '../image-element.ts'
 import { readInline } from './inline.ts'
 import { readLanguageClass } from '../language-class.ts'
 import { readTaskItem } from './task-item.ts'
-import { serializeCanonicalJson } from '../../canonical-json.ts'
 import { withinEngineLimits } from '../../length-bound.ts'
 
 type BlockReader = (html: string, tag: StartTag, place: Place, open: Open) => Result<BlockStep, ParseError>
@@ -58,7 +57,7 @@ const bodyCloser = '\n</tbody>\n</table>'
 const codeCloser = '</code></pre>'
 const documentCarryAlone = 'a carry element holding the document stands alone, as the whole document'
 const documentCarryEnd = `${carryContent({ type: 'doc' }, 'div')}</div>`
-const emptyDocument = serializeCanonicalJson({ type: 'doc', version: 1 }, 'compact')
+const emptyDocument = '{"type":"doc","version":1}'
 const formRefusals: Readonly<Record<FirstParagraphForm, string>> = {
 	bare: "an item's or cell's first paragraph holding content and no attribute stands bare on the line of the item's or cell's start tag, as in <li>Bolt</li>",
 	block: "an item's or cell's first paragraph holding neither content nor an attribute stands on a line of its own",

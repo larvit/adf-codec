@@ -7,7 +7,7 @@ import type { Arbitrary, DepthIdentifier } from 'fast-check'
 import type { AttributeVocabulary } from '../adf/attribute-vocabulary.ts'
 import type { JsonValue } from '../json-value.ts'
 import type { Result } from '../result.ts'
-import { adfDocument, attributes, blockTaskItemChildren, jsonKey, jsonValue, markdownPieces, propertyRuns, propertyTimeout, textOf } from './property-harness.ts'
+import { adfDocument, attributes, blockTaskItemChildren, jsonKey, jsonValue, markdownPieces, propertyRuns, propertyTimeout, textOf, valueOf } from './property-harness.ts'
 import { adfToLosslessMarkdown } from '../markdown/emit/adf-to-markdown.ts'
 import { adfToPortableMarkdown } from '../markdown/portable/adf-to-portable-markdown.ts'
 import { blockArgument, marksAttribute } from '../markdown/directive/block.ts'
@@ -150,7 +150,7 @@ const hostileAttributes = fc.oneof(
 )
 
 function tableAttributes(vocabulary: AttributeVocabulary, slot?: string): Arbitrary<string> {
-	return attributes(vocabulary).map((attrs) => spellAttributes(spellVocabulary(vocabularyPairs(attrs, vocabulary, slot === undefined ? [] : [slot]) ?? [])))
+	return attributes(vocabulary).map((attrs) => spellAttributes(valueOf(spellVocabulary(vocabularyPairs(attrs, vocabulary, slot === undefined ? [] : [slot]) ?? []))))
 }
 
 const directiveName = fc.oneof({ arbitrary: fc.constantFrom(...directiveNames), weight: 8 }, { arbitrary: fc.stringMatching(/^[A-Za-z0-9-]{1,6}$/), weight: 1 })
@@ -177,11 +177,11 @@ const carriedParts = fc.oneof(
 const unnamedParts = fc.tuple(fc.constantFrom(' x', 'a`b', 'a\\b', 'a&amp;b'), carriedAttributes).map(([type, attrs]): CarriedParts => [type, { attrs }])
 const carriedNode = carriedParts.map(([type, untyped]): JsonValue => ({ ...untyped, type }))
 const spellCarry = (json: string) => spellInlineLeafDirective(carryName, `{json=${spellStringAttribute(json)}}`)
-const inlineCarry = carriedNode.map((node) => spellCarry(serializeCanonicalJson(node, 'compact')))
+const inlineCarry = carriedNode.map((node) => spellCarry(valueOf(serializeCanonicalJson(node, 'compact'))))
 const hostileInlineCarry = fc.oneof(carriedNode, jsonValue).map((node) => spellCarry(JSON.stringify(node, null, 1)))
 const blockCarry = fc.oneof(
-	{ arbitrary: carriedParts.map(([type, untyped]) => fencedCodeBlock(`${carryFencePrefix}${type}`, serializeCanonicalJson(untyped, 'five-level'))), weight: 3 },
-	{ arbitrary: unnamedParts.map(([type, untyped]) => fencedCodeBlock(carryFencePrefix, serializeCanonicalJson({ ...untyped, type }, 'five-level'))), weight: 1 },
+	{ arbitrary: carriedParts.map(([type, untyped]) => fencedCodeBlock(`${carryFencePrefix}${type}`, valueOf(serializeCanonicalJson(untyped, 'five-level')))), weight: 3 },
+	{ arbitrary: unnamedParts.map(([type, untyped]) => fencedCodeBlock(carryFencePrefix, valueOf(serializeCanonicalJson({ ...untyped, type }, 'five-level')))), weight: 1 },
 )
 const hostileBlockCarry = fc
 	.tuple(
@@ -196,7 +196,7 @@ const hostileBlockCarry = fc
 	)
 	.map(([[type, untyped], named, body, spelling, other]) => {
 		const value = body === 'untyped' ? untyped : body === 'typed' ? { ...untyped, type } : other
-		const json = spelling === 'canonical' ? serializeCanonicalJson(value, 'five-level') : spelling === 'compact' ? JSON.stringify(value) : JSON.stringify(value, null, 1)
+		const json = spelling === 'canonical' ? valueOf(serializeCanonicalJson(value, 'five-level')) : spelling === 'compact' ? JSON.stringify(value) : JSON.stringify(value, null, 1)
 		const info = `${carryFencePrefix}${named ?? type}`
 		return info.includes('`') ? `~~~${info}\n${json}\n~~~` : fencedCodeBlock(info, json)
 	})

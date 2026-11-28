@@ -11,7 +11,7 @@ import { linkAttrs, linkMarkFrom } from '../../adf/mark-attributes.ts'
 import { nodeAttrs } from '../../adf/document.ts'
 import { readEntityReference } from '../../entity-references.ts'
 import { readInlineElement } from './inline.ts'
-import { serializeCanonicalJson } from '../../canonical-json.ts'
+import { sameCanonicalJson } from '../../canonical-json.ts'
 import { success } from '../../result.ts'
 
 // The dialect's block at `index`, read as the dialect alone; `undefined` where the element named there is no block of the dialect.
@@ -585,5 +585,5 @@ function trimEnd(shown: AdfNode[]): void {
 function sameMarks(one: AdfNode, other: AdfNode): boolean {
 	const marks = one.marks ?? []
 	const others = other.marks ?? []
-	return marks.length === others.length && marks.every((mark, at) => mark === others[at] || (mark.type === others[at]?.type && serializeCanonicalJson(mark, 'compact') === serializeCanonicalJson(others[at], 'compact')))
+	return marks.length === others.length && marks.every((mark, at) => mark === others[at] || (mark.type === others[at]?.type && sameCanonicalJson(mark, others[at])))
 }

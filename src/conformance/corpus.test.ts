@@ -15,6 +15,7 @@ import { isJsonValue } from '../json-value.ts'
 import { losslessMarkdownToAdf } from '../markdown/parse/markdown-to-adf.ts'
 import { markVocabularies } from '../adf/mark-attributes.ts'
 import { serializeCanonicalJson } from '../canonical-json.ts'
+import { valueOf } from './property-harness.ts'
 
 const corpusRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'corpus')
 const errorsRoot = join(corpusRoot, 'errors')
@@ -128,7 +129,7 @@ function repeatedFixtures(): string[] {
 			repeated.push(`${fixture.name} does not hold a JSON value`)
 			continue
 		}
-		const document = serializeCanonicalJson(parsed, 'compact')
+		const document = valueOf(serializeCanonicalJson(parsed, 'compact'))
 		const holder = holders.get(document)
 		if (holder !== undefined) repeated.push(`${fixture.name} repeats the document ${holder} holds`)
 		holders.set(document, fixture.name)
@@ -273,6 +274,6 @@ for (const path of corpusJsonPaths()) {
 		const raw = readFileSync(path, 'utf8')
 		const parsed: unknown = JSON.parse(raw)
 		assert.ok(isJsonValue(parsed), `${path} does not hold a JSON value`)
-		assert.equal(`${serializeCanonicalJson(parsed, 'two-space')}\n`, raw)
+		assert.equal(`${valueOf(serializeCanonicalJson(parsed, 'two-space'))}\n`, raw)
 	})
 }

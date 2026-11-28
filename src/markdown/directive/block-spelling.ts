@@ -14,12 +14,15 @@ export function spellBlockDirectiveOpener(node: AdfNode, model: BlockNodeModel, 
 	const spelled = argumentAttribute === undefined ? spelledByBody : [argumentAttribute, ...spelledByBody]
 	const pairs = vocabularyPairs(nodeAttrs(node), model.attributes, spelled)
 	if (pairs === undefined) return undefined
-	const spelledPairs = [...spellVocabulary(pairs), ...spellEmptyKeys(node)]
+	const spelledVocabulary = spellVocabulary(pairs)
+	if (!spelledVocabulary.ok) return spelledVocabulary
+	const spelledPairs = [...spelledVocabulary.value, ...spellEmptyKeys(node)]
 	const marks = nodeMarks(node)
 	if (marks.length > 0) {
 		const spelling = spellBlockMarks(marks)
 		if (spelling === undefined) return failure('unsupported-nesting-depth', attributeNestingMessage(marksAttribute, node.type), path)
-		spelledPairs.push([marksAttribute, spelling])
+		if (!spelling.ok) return spelling
+		spelledPairs.push([marksAttribute, spelling.value])
 	}
 	return success(spellDirectiveOpener(node.type, slot.argument, spellAttributes(spelledPairs)))
 }

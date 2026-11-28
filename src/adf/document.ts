@@ -5,7 +5,7 @@ import { isJsonValue, overNested, type JsonValue } from '../json-value.ts'
 import { largestNesting } from '../nesting.ts'
 import { plainCopy } from './plain-copy.ts'
 import { withinEngineLimits, withinLongest } from '../length-bound.ts'
-import { serializeCanonicalJson } from '../canonical-json.ts'
+import { sameCanonicalJson } from '../canonical-json.ts'
 
 export type AdfAttributes = { [key: string]: JsonValue }
 
@@ -111,11 +111,11 @@ export function isUnmarkedSpellableText(node: AdfNode): boolean {
 }
 
 export function identicalMark(left: AdfMark, right: AdfMark): boolean {
-	return marksKey([left]) === marksKey([right])
+	return sameCanonicalJson(markKey(left), markKey(right))
 }
 
 export function identicalMarks(left: readonly AdfMark[], right: readonly AdfMark[]): boolean {
-	return marksKey(left) === marksKey(right)
+	return sameCanonicalJson(left.map(markKey), right.map(markKey))
 }
 
 // The length of the text the nodes hold, the nodes below them included.
@@ -252,11 +252,8 @@ function marksRefusal(marks: unknown, type: string): string | undefined {
 	return index === -1 ? undefined : `the mark at index ${index} of ${type} is not a mark: a mark holds a string type and JSON attrs alone`
 }
 
-function marksKey(marks: readonly AdfMark[]): string {
-	return serializeCanonicalJson(
-		marks.map((mark) => (mark.attrs === undefined ? [mark.type] : [mark.type, mark.attrs])),
-		'compact',
-	)
+function markKey(mark: AdfMark): JsonValue {
+	return mark.attrs === undefined ? [mark.type] : [mark.type, mark.attrs]
 }
 
 function nestingFault(nodes: readonly AdfNode[]): ConvertFault | undefined {

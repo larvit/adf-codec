@@ -8,6 +8,7 @@ import type { AttributeKind, AttributeVocabulary } from '../adf/attribute-vocabu
 import type { JsonValue } from '../json-value.ts'
 import type { LineContainer } from '../markdown/line-container.ts'
 import type { LinkDefinition } from '../markdown/commonmark/link-syntax.ts'
+import type { Result } from '../result.ts'
 import { blockArgument } from '../markdown/directive/block.ts'
 import { blockMarkAttributes, markAttributes } from '../adf/mark-attributes.ts'
 import { blockNodes } from '../adf/block-nodes.ts'
@@ -267,4 +268,9 @@ export function blockTaskItemChildren(nodes: readonly AdfNode[]): string[] {
 
 export function spliced(text: string, [at, removed, piece]: readonly [number, number, string]): string {
 	return `${text.slice(0, at % (text.length + 1))}${piece}${text.slice((at % (text.length + 1)) + removed)}`
+}
+
+export function valueOf<T>(result: Result<T>): T {
+	assert.ok(result.ok)
+	return result.value
 }

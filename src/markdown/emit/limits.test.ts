@@ -90,6 +90,12 @@ test('refuses a carry whose JSON alone would run past V8\'s longest string', () 
 	assert.equal(pastTheBound(adfToLosslessMarkdown(document({ attrs, type: 'unknownBlock' }))), true)
 })
 
+test('refuses a card whose data attribute alone spells JSON past V8\'s longest string', () => {
+	const shared = 'a'.repeat(2 ** 24)
+	const data = Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`key${index}`, shared]))
+	assert.equal(pastTheBound(adfToLosslessMarkdown(document(paragraph({ attrs: { data }, type: 'inlineCard' })))), true)
+})
+
 test('refuses a carry whose two strings of 2^28 characters together pass V8\'s longest string, before spelling the second', { timeout: 60000 }, () => {
 	const long = 'a'.repeat(2 ** 28)
 	assert.equal(pastTheBound(adfToLosslessMarkdown(document({ attrs: { first: long, second: long }, type: 'unknownBlock' }))), true)

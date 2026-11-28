@@ -7,6 +7,7 @@ import { holdsOnlyAttributes, nodeAttrs } from '../adf/document.ts'
 import { optionalAttribute } from './escaping.ts'
 import { parseJsonText } from '../json-text.ts'
 import { serializeCanonicalJson, spellsCanonicalJson } from '../canonical-json.ts'
+import { success } from '../result.ts'
 
 // The attributes a node holds besides those its element writes, as `data-*` attributes sorted by key, a value that is no string as JSON; `undefined` where the node holds what no attribute writes: a mark, an empty key, or an attribute the vocabulary does not hold as that kind (docs/decisions.md §The HTML dialect).
 export function dataAttributes(node: AdfNode, vocabulary: AttributeVocabulary, written: readonly string[]): string | undefined {
@@ -15,7 +16,8 @@ export function dataAttributes(node: AdfNode, vocabulary: AttributeVocabulary, w
 	if (pairs === undefined) return undefined
 	let attributes = ''
 	for (const { key, kind, value } of pairs.sort((left, right) => (left.key < right.key ? -1 : 1))) {
-		const attribute = optionalAttribute(dataName(key), kind === 'string' ? value : serializeCanonicalJson(value, 'compact'))
+		const json = kind === 'string' ? success(value) : serializeCanonicalJson(value, 'compact')
+		const attribute = json.ok ? optionalAttribute(dataName(key), json.value) : undefined
 		if (attribute === undefined) return undefined
 		attributes += attribute
 	}

@@ -1,7 +1,7 @@
 import type { AdfNode } from './document.ts'
 import { linkAttrs, linkMarkFrom, type LinkAttrs } from './mark-attributes.ts'
 import { nodeAttrs, nodeContent, nodeMarks } from './document.ts'
-import { serializeCanonicalJson } from '../canonical-json.ts'
+import { sameCanonicalJson } from '../canonical-json.ts'
 
 // `alt` undefined where the media holds none: an empty alt builds no `alt`, so a media holding an empty one is no plain image.
 export type PlainImage = { alt: string | undefined; link: LinkAttrs | undefined; url: string }
@@ -24,5 +24,5 @@ export function plainImage(node: AdfNode): PlainImage | undefined {
 	const [mark] = nodeMarks(media)
 	const link = mark === undefined ? undefined : linkAttrs(nodeAttrs(mark))
 	const read = centeredImage([externalMedia(alt ?? '', url, link)])
-	return serializeCanonicalJson(node, 'compact') === serializeCanonicalJson(read, 'compact') ? { alt, link, url } : undefined
+	return sameCanonicalJson(node, read) ? { alt, link, url } : undefined
 }
