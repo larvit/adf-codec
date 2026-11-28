@@ -1909,3 +1909,46 @@ Junior A, decided by:
 - Navigation: `src/wiki/carry.ts:53` `readAdfMacro`: everything that writes or reads the `{adf}` macro is in one file, where a symptom had four places to check
 - Navigation, Locality: `src/adf/document.ts:66` `writeAdf`: the preamble each writer opened with is one named function
 - Navigation: `src/plain-text/layout.ts:14` `layoutOf`: layout and shown-node text split out, so spacing and wording symptoms land in different files
+
+## 2026-11-28T18:04:42Z, PR #248 at bec9ad2, against 4617dfb
+
+Ruling: better
+
+| Seat | Navigation | Locality | Shape | Self-sufficiency | Overall |
+|---|---|---|---|---|---|
+| Mid A | better | better | same | same | better |
+| Inherited architect | better | worse | same | same | same |
+| Maintainability senior | same | better | same | same | better |
+| Junior A | same | better | same | same | better |
+
+Mid A, decided by:
+
+- Navigation, Locality, Overall: `src/wiki/carry.ts:53` `readAdfMacro`: the `{adf}` macro's reader and writer share one file and its constants, where three files spelled it
+- Locality, Overall: `src/plain-text/shown-node.ts:20` `shownCard`: the lossy wiki writer and plain text share one definition of a card, an image and a task marker, where two copies had drifted
+- Navigation, Locality: `src/adf/document.ts:66` `writeAdf`: each writer's opening checks have one named home
+- Locality: `src/adf/nesting-level.ts:15` `levelsBelow`: the lossy writer is stack-safe only while the levels counted, the types `block` recurses into and the types `sameLevelBlocks` opens agree, and its iterator stack is harder to follow than the old loop
+- Navigation: `src/plain-text/layout.ts:12` `layoutOf`: the layout table has its own small file, leaving the plain text writer the writing loop
+
+Inherited architect, decided by:
+
+- Locality: `src/adf/nesting-level.ts:15` `levelsBelow`: the recursion's stack safety rests on `levelsBelow`, in another directory and shared with plain text, counting a level for every type `block` recurses through, where every node counted one in one file
+- Locality: `src/wiki/emit/lossy-form.ts:69` `sameLevelBlocks`: an iterator stack wraps loose inline runs in a raw paragraph that only `otherBlock`'s default branch reduces, and unwraps items and cells before `block` sees them
+- Navigation: `src/wiki/carry.ts:53` `readAdfMacro`: one file writes and reads `{adf}`, where four places spelled it
+- Navigation: `src/plain-text/layout.ts:12` `layoutOf`: wrong blank lines and wrong card or image text have named files
+- Locality: `src/adf/document.ts:66` `writeAdf`: the opening checks are stated once instead of in five writers
+
+Maintainability senior, decided by:
+
+- Locality, Overall: `src/adf/document.ts:66` `writeAdf`: five writers' opening checks live in one place, each writer a single call
+- Locality, Overall: `src/wiki/carry.ts:53` `readAdfMacro`: reader and writer share one set of macro constants, where four places spelled the macro
+- Locality, Overall: `src/plain-text/shown-node.ts:20` `shownCard`: both writers import one definition, where a comment claimed a sameness that had stopped being true
+- Locality: `src/wiki/emit/lossy-form.ts:69` `sameLevelBlocks`: the recursion is bounded only while every recursive path uses a level `levelsBelow` counts and every inline walk is a loop
+- Shape: `src/adf/nesting-level.ts:10` `isInline`: a file named for nesting levels holds general node-kind helpers, beside a `src/nesting.ts` that defines a level differently
+- Navigation: `src/plain-text/adf-to-plain-text.ts:122` `stepsWithin`: a depth symptom now opens three files, while the `{adf}` macro leads to one
+
+Junior A, decided by:
+
+- Locality: `src/wiki/carry.ts:53` `readAdfMacro`: the `{adf}` macro is written and read in one file with one set of constants, where four places spelled it
+- Locality: `src/adf/document.ts:66` `writeAdf`: every writer opens through one function, where each repeated the checks by hand
+- Locality: `src/plain-text/shown-node.ts:7` `imageText`: the lossy wiki writer uses plain text's image and card text, where it kept copies a comment claimed matched
+- Locality: `src/wiki/emit/lossy-form.ts:69` `sameLevelBlocks`: the recursion's bound depends on a level rule in another file and an iterator stack that opens item and cell chains
