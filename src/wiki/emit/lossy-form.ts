@@ -54,14 +54,19 @@ function reducedBlocks(content: readonly AdfNode[]): AdfNode[] {
 	const pending: AdfNode[] = notLoose(content)
 	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
 		gathered.push(node)
-		append(pending, notLoose(nodeContent(node)))
+		append(pending, heldBlocks(node))
 	}
 	const reduction: Reduction = new Map()
 	for (const node of gathered.reverse()) reduction.set(node, block(node, reduction))
 	return blocks(content, reduction)
 }
 
-// `reducedBlocks` reduces every block the document holds before any block holding it.
+// The blocks whose reduced form the reduction of `node` reads: none where that reduction reads `node`'s content as one line, so a deep line isn't reduced at every level.
+function heldBlocks(node: AdfNode): AdfNode[] {
+	return blockNodeModel(node.type)?.contentModel === 'inline' ? [] : notLoose(nodeContent(node))
+}
+
+// `reducedBlocks` reduces every block `heldBlocks` names before the block holding it.
 function reducedBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
 	return reduction.get(node) ?? []
 }
