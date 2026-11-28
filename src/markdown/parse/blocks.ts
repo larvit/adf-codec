@@ -23,7 +23,7 @@ export function parseBlocks(markdown: string, flavour: Flavour): ParsedBlocks {
 // Returns the leaf open after this line.
 function readLine(state: ContainerState, leaf: OpenLeaf | undefined, line: Line, at: LineContext): OpenLeaf | undefined {
 	const matched = matchContainers(state, leaf !== undefined, line)
-	const allMatched = matched.depth === state.open.length
+	const allMatched = matched.depth === state.open.depth()
 	// CommonMark: no container opens inside an open code or HTML block.
 	if (allMatched && swallowsLines(leaf)) return readBlockLine(state, leaf, matched.rest, at)
 	const opening = containerOpening(state, matched.rest, allMatched && leaf?.kind === 'paragraph', matched.depth, at.position)

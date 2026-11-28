@@ -1,12 +1,10 @@
 import type { AdfMark, AdfNode } from '../../../adf/document.ts'
 import type { Attributes } from './tags.ts'
-import type { Holder } from './holders.ts'
 import { centeredImage, externalMedia } from '../../../adf/plain-image.ts'
 import { identicalMarks } from '../../../adf/text-runs.ts'
 import { imageAside } from '../../../adf/image-aside.ts'
 import { linkAttrs, linkMarkFrom } from '../../../adf/mark-attributes.ts'
 import { nodeAttrs } from '../../../adf/document.ts'
-import { put } from './holders.ts'
 import { titled } from './tags.ts'
 
 // The inline nodes since the last block boundary.
@@ -30,39 +28,26 @@ export function textNode(text: string, marks: AdfMark[]): AdfNode {
 }
 
 // An image alone in its paragraph reads as the image; anywhere else as its alt text, its URL where it has none, linked to the image, and inside a link as the link's text with ` (image)` after the link (docs/decisions.md, An image reads as an image only alone in its paragraph).
-export function readImage(line: Line, attributes: Attributes, marks: AdfMark[], link: Link | undefined): void {
+// `undefined` where the image has neither a URL nor an alt text.
+export function imageItem(attributes: Attributes, marks: AdfMark[], link: Link | undefined): LineItem | undefined {
 	const src = attributes.get('src')
 	const alt = attributes.get('alt') ?? ''
-	if (src === undefined) {
-		if (alt !== '') line.push(lineText(textNode(alt, marks)))
-		return
-	}
+	if (src === undefined) return alt === '' ? undefined : lineText(textNode(alt, marks))
 	const image = titled(src, attributes)
 	const around = marks.find(({ type }) => type === 'link')
 	const linked = around === undefined ? undefined : linkAttrs(nodeAttrs(around))
 	const caption: AdfNode[] = image.title === undefined ? [] : [{ content: [{ text: image.title, type: 'text' }], type: 'caption' }]
 	const reached = linked === undefined || (linked.href === src && (image.title === undefined || image.title === linked.title))
 	const aside = reached ? undefined : imageAside((text) => [{ marks: [linkMarkFrom(image)], text, type: 'text' }])
-	if (aside !== undefined) link?.asides.push(aside)
 	const node = textNode(alt === '' ? src : alt, linked === undefined ? [...marks, linkMarkFrom(image)] : marks)
-	line.push({ aside: false, image: { aside, link, media: centeredImage([externalMedia(alt, src, linked), ...caption]) }, node })
+	return { aside: false, image: { aside, link, media: centeredImage([externalMedia(alt, src, linked), ...caption]) }, node }
 }
 
-// Ends the line at a block boundary: it is a paragraph of its holder, or the next line of the paragraph, heading or summary it stands in.
-export function flushLine(line: Line, holder: Holder): void {
-	const items = line.splice(0)
+// A line ended at a block boundary: `nodes` as a browser shows them, and `alone` the image standing alone in it.
+export function endedLine(items: readonly LineItem[]): { alone: LineImage | undefined; nodes: AdfNode[] } {
 	const [image, second] = items.flatMap((item) => (item.image === undefined ? [] : [item.image]))
 	const alone = second === undefined && items.every((item) => item.aside || item.image !== undefined || item.node.text === ' ') ? image : undefined
-	const nodes = shownLine(items.map(({ node }) => node))
-	if (nodes.length === 0) return
-	if (alone?.link?.asides.at(-1) === alone?.aside) alone?.link?.asides.pop()
-	if (holder.kind !== 'text') {
-		put(holder, alone === undefined ? { content: nodes, type: 'paragraph' } : alone.media)
-		return
-	}
-	holder.image = holder.content.length === 0 && holder.type === 'paragraph' ? alone?.media : undefined
-	if (holder.content.length > 0) holder.content.push({ type: 'hardBreak' })
-	for (const node of nodes) holder.content.push(node)
+	return { alone, nodes: shownLine(items.map(({ node }) => node)) }
 }
 
 // The line as a browser shows it (CSS Text §4.1.1 and §4.1.2): each run of white space one space, none at the line's edges or beside a break, and no break ending the line. Text nodes side by side holding the same marks are one.

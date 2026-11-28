@@ -1,7 +1,9 @@
 import type { LinkDefinition, LinkPart } from './link-syntax.ts'
 import { normalizeLabel, readDestination, readLabel, readTitle, skipLinkWhitespace } from './link-syntax.ts'
 
-type ReadDefinition = { definition: LinkDefinition; label: string; length: number }
+export type LabelledLinkDefinition = { definition: LinkDefinition; label: string }
+
+type ReadDefinition = LabelledLinkDefinition & { length: number }
 
 const restOfLine = /^[ \t]*(?:\n|$)/
 
@@ -9,15 +11,17 @@ export function opensLinkDefinition(text: string): boolean {
 	return readDefinition(text) !== undefined
 }
 
-export function readLinkDefinitions(definitions: Map<string, LinkDefinition>, text: string): string {
+// The definitions `text` starts with, in source order, and the text after them.
+export function readLinkDefinitions(text: string): { definitions: LabelledLinkDefinition[]; rest: string } {
+	const definitions: LabelledLinkDefinition[] = []
 	let rest = text
 	let read = readDefinition(rest)
 	while (read !== undefined) {
-		if (!definitions.has(read.label)) definitions.set(read.label, read.definition)
+		definitions.push({ definition: read.definition, label: read.label })
 		rest = rest.slice(read.length)
 		read = readDefinition(rest)
 	}
-	return rest
+	return { definitions, rest }
 }
 
 function readDefinition(text: string): ReadDefinition | undefined {

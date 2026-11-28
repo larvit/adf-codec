@@ -1,17 +1,16 @@
 import type { AdfAttributes, AdfDocument } from '../../../adf/document.ts'
 import type { Attributes, Tag } from './tags.ts'
-import type { Holder, Shape } from './holders.ts'
+import type { Shape } from './holders.ts'
 import type { OpenElements } from './open-elements.ts'
 import type { ParseError, Result } from '../../../result.ts'
 import type { Place, ReadNode } from '../source.ts'
-import { after, afterRawText, claimsDialect, decoded, languageOf, readEndTag, readTag, whitespace } from './tags.ts'
-import { cellTypes, containerTypes, endsParagraph, hiddenElements, isBlock, isCell, rawTextElements, voidElements } from './elements.ts'
-import { closeImplied, closeNamed, closeThrough, endHidden, endParagraph, flush, hiding, holderOf, inlineFrame, nearest, openElements, push, topOf, unwrapping } from './open-elements.ts'
+import { addImage, addInline, addText, closeImplied, closeNamed, closeThrough, endHidden, endParagraph, flush, holderOf, nearest, openElements, openHidden, openHolder, openInline, openUnwrapped, putBlock, setCodeLanguage, topOf } from './open-elements.ts'
+import { after, afterRawText, claimsDialect, decoded, languageOf, readEndTag, readTag } from './tags.ts'
+import { cellTypes, containerTypes, endsParagraph, hiddenElements, isBlock, rawTextElements, voidElements } from './elements.ts'
 import { foundAt, refused } from '../source.ts'
 import { headingLevel, readListStart } from '../../block-elements.ts'
-import { impliedRow, put } from './holders.ts'
+import { impliedRow } from './holders.ts'
 import { largestNesting } from '../../../nesting.ts'
-import { lineText, readImage, textNode } from './lines.ts'
 import { readInlineElement } from '../inline.ts'
 import { success } from '../../../result.ts'
 
@@ -51,12 +50,9 @@ function readMarkup(reading: Reading, index: number): Result<number, ParseError>
 
 // The text from `index` to the next `<` after it.
 function readText({ elements, html }: Reading, index: number): number {
-	const top = topOf(elements)
 	const next = html.indexOf('<', index + 1)
 	const end = next < 0 ? html.length : next
-	const text = decoded(html.slice(index, end))
-	if (top.kind === 'pre') top.code.push(text)
-	else if (top.kind !== 'hidden') elements.line.push(lineText(textNode(text.replace(whitespace, ' '), top.marks)))
+	addText(elements, decoded(html.slice(index, end)))
 	return end
 }
 
@@ -66,10 +62,10 @@ function readElement(reading: Reading, index: number, tag: Tag): Result<number, 
 	if (rawTextElements.has(name)) return success(afterRawText(html, name, tag.end))
 	endHidden(elements, name)
 	const top = topOf(elements)
-	if (top.kind === 'pre') return success(readInPre(top, tag))
+	if (top.kind === 'pre') return success(readInPre(elements, tag))
 	const claimed = claimsDialect(attributes)
 	if (top.kind === 'hidden' || hiddenElements.has(name) || (attributes.has('hidden') && !claimed)) {
-		if (!voidElements.has(name)) push(elements, hiding(elements, name))
+		if (!voidElements.has(name)) openHidden(elements, name)
 		return success(tag.end)
 	}
 	if (claimed) return readDialect(reading, index, name)
@@ -77,10 +73,10 @@ function readElement(reading: Reading, index: number, tag: Tag): Result<number, 
 }
 
 // A code block's text is its element's text: only a `<br>` and the language class of a `<code>` read from the start tags inside it, and the end tag of a block around it ends it.
-function readInPre(pre: Holder & { kind: 'pre' }, { attributes, end, name }: Tag): number {
-	if (name === 'br') pre.code.push('\n')
+function readInPre(elements: OpenElements, { attributes, end, name }: Tag): number {
+	if (name === 'br') addText(elements, '\n')
 	const language = name === 'code' ? languageOf(attributes) : undefined
-	if (language !== undefined && pre.attrs['language'] === undefined) pre.attrs = { language }
+	if (language !== undefined) setCodeLanguage(elements, language)
 	return end
 }
 
@@ -89,13 +85,13 @@ function readDialect(reading: Reading, index: number, name: string): Result<numb
 	const { elements, html } = reading
 	const inline = inlinePlace(elements)
 	const element = readInlineElement(html, index, inline)
-	if (element?.ok === true) elements.line.push(lineText(element.value.node))
+	if (element?.ok === true) addInline(elements, element.value.node)
 	if (element !== undefined) return element.ok ? success(element.value.end) : element
 	endParagraph(elements)
 	const holder = holderOf(elements)
 	const block = reading.readBlock(html, index, { index: holder.content.length, parent: holder.place }, holder.depth + impliedRow(holder, ''))
 	if (block === undefined) return refused('unmappable-html', `<${name}> holds data-adf or an adf- class, which mark an element adfToHtml writes, and adfToHtml writes no <${name}> that opens like this one: ${foundAt(html, index)}`, html, index, inline)
-	if (block.ok) put(holder, block.value.node)
+	if (block.ok) putBlock(elements, block.value.node)
 	return block.ok ? success(block.value.end) : block
 }
 
@@ -107,15 +103,14 @@ function inlinePlace(elements: OpenElements): Place {
 
 function opened(reading: Reading, { attributes, end, name }: Tag): Result<number, ParseError> {
 	const { elements } = reading
-	const top = topOf(elements)
-	if (name === 'br') elements.line.push(lineText({ type: 'hardBreak' }))
-	else if (name === 'img') readImage(elements.line, attributes, top.marks, top.link)
+	if (name === 'br') addInline(elements, { type: 'hardBreak' })
+	else if (name === 'img') addImage(elements, attributes)
 	else if (name === 'hr') {
 		endParagraph(elements)
-		put(holderOf(elements), { type: 'rule' })
+		putBlock(elements, { type: 'rule' })
 	} else if (voidElements.has(name)) return success(end)
 	else if (isBlock(name)) return openBlock(reading, name, attributes, end)
-	else push(elements, inlineFrame(top, name, attributes))
+	else openInline(elements, name, attributes)
 	return success(end)
 }
 
@@ -123,22 +118,18 @@ function openBlock({ elements, html }: Reading, name: string, attributes: Attrib
 	closeImplied(elements, name)
 	if (endsParagraph(name)) endParagraph(elements)
 	else flush(elements)
-	const top = topOf(elements)
 	const holder = holderOf(elements)
 	const mapped = mappedNode(elements, name, attributes)
 	if (mapped === undefined) {
-		push(elements, unwrapping(name, top))
+		openUnwrapped(elements, name)
 		return success(end)
 	}
 	const { deeper, shape } = mapped
-	const inRow = isCell(shape.type) && holder.kind === 'table'
 	const depth = holder.depth + deeper + impliedRow(holder, shape.type)
 	const place = { index: holder.content.length, parent: holder.place }
 	// A table needs a level for its rows: all it holds stands in one.
 	if (depth + (shape.kind === 'table' ? 1 : 0) > largestNesting) return refused('unsupported-nesting-depth', `blocks nest deeper than ${largestNesting} levels`, html, end, place)
-	const marked = isCell(shape.type) ? { link: undefined, marks: [] } : { link: top.link, marks: top.marks }
-	if (inRow) push(elements, { ...marked, attrs: {}, content: [], depth, kind: 'row', name: 'tr', place, type: 'tableRow' })
-	push(elements, { ...marked, ...shape, content: [], depth, name, place: inRow ? { index: 0, parent: place } : place })
+	openHolder(elements, name, shape, depth, place)
 	return success(end)
 }
 

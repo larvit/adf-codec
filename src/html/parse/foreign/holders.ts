@@ -26,20 +26,15 @@ export function codeText(code: string[]): AdfNode[] {
 	return shown === '' ? [] : [{ text: shown, type: 'text' }]
 }
 
-// The level `put` adds where a table takes what is no row: the row it wraps that in.
+// The level `childFor` adds where a table takes what is no row: the row it wraps that in.
 export function impliedRow(holder: Holder, type: string): number {
 	return holder.kind === 'table' && type !== 'tableRow' ? 1 : 0
 }
 
-// Puts a block where its holder takes it: a list takes items, so a block between two items joins the item before it, and a table takes rows of cells.
-export function put(holder: Holder, node: AdfNode): void {
-	if (holder.kind === 'list' && node.type !== 'listItem') {
-		if (holder.lastItem === undefined) put(holder, { content: [node], type: 'listItem' })
-		else holder.lastItem.push(node)
-	} else if (holder.kind === 'table' && node.type !== 'tableRow') put(holder, { content: [isCell(node.type) ? node : { content: [node], type: 'tableCell' }], type: 'tableRow' })
-	else if (holder.kind === 'row' && !isCell(node.type)) holder.content.push({ content: [node], type: 'tableCell' })
-	else {
-		holder.content.push(node)
-		if (holder.kind === 'list') holder.lastItem = node.content
-	}
+// The child a holder takes for a block: a list takes items, a table rows of cells and a row cells, each wrapping a block that is none.
+export function childFor(holder: Holder, node: AdfNode): AdfNode {
+	if (holder.kind === 'list' && node.type !== 'listItem') return { content: [node], type: 'listItem' }
+	if (holder.kind === 'table' && node.type !== 'tableRow') return { content: [isCell(node.type) ? node : { content: [node], type: 'tableCell' }], type: 'tableRow' }
+	if (holder.kind === 'row' && !isCell(node.type)) return { content: [node], type: 'tableCell' }
+	return node
 }
