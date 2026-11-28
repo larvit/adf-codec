@@ -3,7 +3,7 @@ import fc from 'fast-check'
 import test from 'node:test'
 
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
-import type { LineContainer } from '../line-container.ts'
+import type { LineContainer } from '../inline/line-container.ts'
 import type { PortableLineFallback } from '../emit/inline-line.ts'
 import type { RunGrouping } from '../emit/inline-runs.ts'
 import { lineContainer, markedLine, propertyRuns, propertyTimeout } from '../../conformance/property-harness.ts'

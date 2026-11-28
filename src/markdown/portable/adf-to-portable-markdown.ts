@@ -10,11 +10,12 @@ import { isBlockNodeType, oneLine } from '../../adf/shown-text.ts'
 import { languageSlot } from '../code-language.ts'
 import { largestNesting } from '../../nesting.ts'
 import { linkAttrs } from '../../adf/mark-attributes.ts'
-import { nodeAttrs, nodeContent, nodeMarks, writeAdf } from '../../adf/document.ts'
+import { nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
 import { portableWriting } from './block-spelling.ts'
 import { splitTaskList, taskListItems } from './task-list.ts'
 import { taskMarker } from './conventions.ts'
 import { editorNormalForm, sourceIndex, toEditorNormal } from './editor-normal.ts'
+import { writeAdf } from '../../adf/document-writing.ts'
 
 type Reduction = ReductionPlace & { memo: SpellingMemo }
 
@@ -57,6 +58,7 @@ export function adfToPortableMarkdown(document: AdfDocument): Result<string> {
 	})
 }
 
+// Portable markdown is this reduction, then the lossless writer: a form dropped or rewritten wrongly is a fault here, a wrong spelling one in `../emit/`.
 export function reduceToPortable(document: AdfDocument): Result<AdfDocument> {
 	return writeAdf(document, portableForm)
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import type { NodeRange } from './line-escaping.ts'
 import type { RunGrouping } from './inline-runs.ts'
-import { isAdfMark, type AdfMark, type AdfNode } from '../../adf/document.ts'
+import { isAdfMark } from '../../adf/document-reading.ts'
 import { linePass, withheldMarkFallbacks } from './inline-line.ts'
 import { portableJudgement, portableLeaves } from '../portable/inline-reduction.ts'
 

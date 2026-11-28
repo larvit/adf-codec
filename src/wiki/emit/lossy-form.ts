@@ -3,10 +3,11 @@ import { blockNodeModel, isHeadingLevel } from '../../adf/block-nodes.ts'
 import { cellTypes, isInline, itemTypes, levelsBelow } from '../../adf/nesting-level.ts'
 import { codeLanguages, linkedAddress, panelColours, spellableAlt, spellableImageUrl, spellableUrl, storedHref } from '../spellings.ts'
 import { failure, success, type ConvertErrorPath, type Result } from '../../result.ts'
-import { identicalMark, identicalMarks, mergeAdjacentText, nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
+import { identicalMark, identicalMarks, mergeAdjacentText } from '../../adf/text-runs.ts'
 import { imageText, shownCard, taskBullet } from '../../plain-text/shown-node.ts'
 import { largestNesting } from '../../nesting.ts'
 import { listTypes, macroOf, plainTable } from './spelled-blocks.ts'
+import { nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
 import { oneLine, shownText, visibleText } from '../../adf/shown-text.ts'
 
 // `depth`: the sum of `levelsBelow` over the nodes holding this one; `parent`: the place of the node holding this one, from which a refusal's path is built.
@@ -373,7 +374,7 @@ function withLinkTitles(nodes: readonly AdfNode[]): AdfNode[] {
 		const marks = nodeMarks(node)
 		const held = open
 		if (held !== undefined && !marks.some((mark) => identicalMark(mark, held))) {
-			titled.push(...linkSuffix(held, shown))
+			titled.push(...parenthesizedLinkParts(held, shown))
 			open = undefined
 			shown = ''
 		}
@@ -385,7 +386,7 @@ function withLinkTitles(nodes: readonly AdfNode[]): AdfNode[] {
 			titled.push(textNode(node.text ?? '', marks.flatMap((mark) => (identicalMark(mark, link) ? linkOnly(link) : [mark]))))
 		}
 	}
-	return open === undefined ? titled : [...titled, ...linkSuffix(open, shown)]
+	return open === undefined ? titled : [...titled, ...parenthesizedLinkParts(open, shown)]
 }
 
 function linkOnly(link: AdfMark): AdfMark[] {
@@ -397,7 +398,7 @@ function needsSuffix(mark: AdfMark): boolean {
 	return mark.type === 'link' && (typeof nodeAttrs(mark)['title'] === 'string' || linkOnly(mark).length === 0)
 }
 
-function linkSuffix(link: AdfMark, shown: string): AdfNode[] {
+function parenthesizedLinkParts(link: AdfMark, shown: string): AdfNode[] {
 	const { href, title } = nodeAttrs(link)
 	const parts = [linkOnly(link).length === 0 && href !== shown ? String(href) : undefined, typeof title === 'string' ? title : undefined]
 	return parts.flatMap((part) => (part === undefined ? [] : [textNode(` (${part})`, [])]))

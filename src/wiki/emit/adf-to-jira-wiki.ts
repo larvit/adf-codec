@@ -3,9 +3,10 @@ import type { Result } from '../../result.ts'
 import { blockCarry } from '../carry.ts'
 import { joinedWithin } from '../../length-bound.ts'
 import { lossyForm } from './lossy-form.ts'
-import { nodeAttrs, nodeContent, writeAdf } from '../../adf/document.ts'
+import { nodeAttrs, nodeContent } from '../../adf/document.ts'
 import { panelColours } from '../spellings.ts'
 import { spelledBlocks, type Spelling } from './spelled-blocks.ts'
+import { writeAdf } from '../../adf/document-writing.ts'
 
 // `prefix`: the markers of the lists holding the block, one character per level.
 type Pending = string | { node: AdfNode; prefix: string }

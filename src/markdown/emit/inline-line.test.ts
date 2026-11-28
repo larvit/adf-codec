@@ -3,7 +3,7 @@ import fc from 'fast-check'
 import test from 'node:test'
 
 import type { AdfNode } from '../../adf/document.ts'
-import type { LineContainer } from '../line-container.ts'
+import type { LineContainer } from '../inline/line-container.ts'
 import { emitInlineLine, linePass, takeFallback, withheldMarkFallbacks } from './inline-line.ts'
 import { lineContainer, markedLine, propertyRuns, propertyTimeout } from '../../conformance/property-harness.ts'
 import { success, type Result } from '../../result.ts'

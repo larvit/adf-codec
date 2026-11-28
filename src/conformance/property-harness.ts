@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { emptyKeys, nodeContent } from '../adf/document.ts'
 import { env } from 'node:process'
 import fc from 'fast-check'
 
@@ -6,7 +7,7 @@ import type { AdfAttributes, AdfDocument, AdfMark, AdfNode, EmptyKey } from '../
 import type { Arbitrary } from 'fast-check'
 import type { AttributeKind, AttributeVocabulary } from '../adf/attribute-vocabulary.ts'
 import type { JsonValue } from '../json-value.ts'
-import type { LineContainer } from '../markdown/line-container.ts'
+import type { LineContainer } from '../markdown/inline/line-container.ts'
 import type { LinkDefinition } from '../markdown/commonmark/link-syntax.ts'
 import type { Result } from '../result.ts'
 import { blockArgument } from '../markdown/directive/block.ts'
@@ -14,9 +15,9 @@ import { blockMarkAttributes, markAttributes } from '../adf/mark-attributes.ts'
 import { blockNodes } from '../adf/block-nodes.ts'
 import { centeredImage, externalMedia } from '../adf/plain-image.ts'
 import { directivePrefix } from '../markdown/directive/syntax.ts'
-import { emptyKeys, mergeAdjacentText, nodeContent } from '../adf/document.ts'
 import { inlineNodes } from '../adf/inline-nodes.ts'
-import { joinsWhenRead } from '../markdown/adjacent-text.ts'
+import { joinsWhenRead } from '../markdown/inline/adjacent-text.ts'
+import { mergeAdjacentText } from '../adf/text-runs.ts'
 import { toLinkAttrs } from '../markdown/mark-spellings.ts'
 
 type Positions = { block: AdfNode; inline: AdfNode }

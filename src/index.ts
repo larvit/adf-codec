@@ -11,4 +11,4 @@ export { commonMarkToAdf, losslessMarkdownToAdf } from './markdown/parse/markdow
 export { htmlToAdf } from './html/parse/html-to-adf.ts'
 export { jiraWikiToAdf } from './wiki/parse/jira-wiki-to-adf.ts'
 export { portableMarkdownToAdf } from './markdown/portable/portable-markdown-to-adf.ts'
-export { readAdfDocument } from './adf/document.ts'
+export { readAdfDocument } from './adf/document-reading.ts'

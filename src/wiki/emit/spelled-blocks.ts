@@ -1,9 +1,10 @@
 import type { AdfNode } from '../../adf/document.ts'
 import type { JsonValue } from '../../json-value.ts'
 import { codeLanguages, panelColours, spellableAlt, spellableImageUrl } from '../spellings.ts'
-import { holdsOnlyAttributes, isUnmarkedSpellableText, nodeAttrs, nodeContent } from '../../adf/document.ts'
+import { holdsOnlyAttributes, nodeAttrs, nodeContent } from '../../adf/document.ts'
 import { inlineLine } from './inline-line.ts'
 import { isHeadingLevel } from '../../adf/block-nodes.ts'
+import { isUnmarkedSpellableText } from '../../adf/text-runs.ts'
 import { success, type ConvertErrorPath, type Result } from '../../result.ts'
 
 // `blank`: a paragraph holding no content or only whitespace, which only a table cell holds, or any block the lossy writer writes; `macros`: the `{quote}` and `{panel}` the block writes, which can't nest in their own kind; `text`: the block's spelling, where no container composes it.

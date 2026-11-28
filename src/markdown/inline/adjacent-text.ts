@@ -1,6 +1,7 @@
-import type { AdfNode } from '../adf/document.ts'
-import { identicalMarks, isSpellableText, nodeMarks } from '../adf/document.ts'
-import { spellInlineLeafDirective } from './directive/syntax.ts'
+import type { AdfNode } from '../../adf/document.ts'
+import { identicalMarks, isSpellableText } from '../../adf/text-runs.ts'
+import { nodeMarks } from '../../adf/document.ts'
+import { spellInlineLeafDirective } from '../directive/syntax.ts'
 
 export const textBreakName = 'textBreak'
 

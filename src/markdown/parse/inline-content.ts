@@ -1,11 +1,11 @@
 import type { ConvertErrorPath, Result } from '../../result.ts'
 import type { Flavour } from '../flavour.ts'
-import type { InlineContent } from '../inline-content.ts'
-import type { LinkDefinitions } from '../inline-pieces.ts'
-import type { LineContainer } from '../line-container.ts'
+import type { InlineContent } from '../inline/content.ts'
+import type { LinkDefinitions } from '../inline/pieces.ts'
+import type { LineContainer } from '../inline/line-container.ts'
 import { failure, success } from '../../result.ts'
 import { openingLinkTakesDirective } from '../emit/spelling-questions.ts'
-import { parseInlineContent, spellableLink } from '../inline-content.ts'
+import { parseInlineContent, spellableLink } from '../inline/content.ts'
 
 // The only place a reader asks the writer whether the link opening a paragraph still needs its directive (spec/flavour.md, Marks).
 export function readInlineContent(source: string, definitions: LinkDefinitions, path: ConvertErrorPath, container: LineContainer, flavour: Flavour): Result<InlineContent> {

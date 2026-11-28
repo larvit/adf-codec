@@ -1,7 +1,7 @@
 import type { AttributeKind, VocabularyPair, VocabularyValue } from '../../adf/attribute-vocabulary.ts'
 import type { CodeSpanCloser } from '../commonmark/backtick-runs.ts'
 import type { ConvertFault, Read, Result } from '../../result.ts'
-import type { InlineSource } from '../inline-tokens.ts'
+import type { InlineSource } from '../inline/tokens.ts'
 import type { JsonValue } from '../../json-value.ts'
 import { backslashEscape, holdsLoneSurrogate, holdsNullCharacter } from '../commonmark/grammar.ts'
 import { backtickRun } from '../commonmark/backtick-runs.ts'

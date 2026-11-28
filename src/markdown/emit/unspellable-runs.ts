@@ -1,9 +1,10 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import type { DelimiterRole, MarkRun, PlacedSegment } from './line-escaping.ts'
-import type { InlineReading } from '../inline-pieces.ts'
+import type { InlineReading } from '../inline/pieces.ts'
 import { delimiterFlags, isWordCharacter } from '../commonmark/emphasis-matching.ts'
-import { highlightFlanking } from '../inline-tokens.ts'
-import { identicalMark, nodeMarks } from '../../adf/document.ts'
+import { highlightFlanking } from '../inline/tokens.ts'
+import { identicalMark } from '../../adf/text-runs.ts'
+import { nodeMarks } from '../../adf/document.ts'
 
 // How the caller takes a run back: a carry swaps its nodes for one carry directive, splitting every run holding it; a drop removes its mark from the line's `nodes`.
 export type RunFallback = { kind: 'carry' } | { kind: 'drop'; nodes: readonly AdfNode[] }

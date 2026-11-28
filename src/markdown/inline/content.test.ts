@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { AdfNode } from '../adf/document.ts'
-import type { Result } from '../result.ts'
-import type { InlineContent, OutermostContent } from './inline-content.ts'
-import { parseInlineContent, spellableLink } from './inline-content.ts'
+import type { AdfNode } from '../../adf/document.ts'
+import type { Result } from '../../result.ts'
+import type { InlineContent, OutermostContent } from './content.ts'
+import { parseInlineContent, spellableLink } from './content.ts'
 
 function read(source: string): Result<OutermostContent> {
 	return parseInlineContent(source, new Map(), [], 'paragraph', 'lossless')

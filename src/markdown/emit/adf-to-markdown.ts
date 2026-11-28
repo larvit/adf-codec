@@ -10,8 +10,9 @@ import { failure, success, type ConvertErrorPath, type Result } from '../../resu
 import { fencedCodeBlock } from '../commonmark/backtick-runs.ts'
 import { flavourClaims } from '../flavour.ts'
 import { holdsLoneSurrogate, holdsNullCharacter, markerInterruptsParagraph } from '../commonmark/grammar.ts'
-import { holdsOnlyAttributes, isUnmarkedSpellableText, nodeAttrs, nodeContent, writableContent, writeAdf } from '../../adf/document.ts'
+import { holdsOnlyAttributes, nodeAttrs, nodeContent } from '../../adf/document.ts'
 import { idKey, readTrailingMarker, spellIdAttributes, spellIdMarker } from '../directive/id-marker.ts'
+import { isUnmarkedSpellableText } from '../../adf/text-runs.ts'
 import { languageSlot, type LanguageSlot } from '../code-language.ts'
 import { largestNesting } from '../../nesting.ts'
 import { markerOpener, spellDirectiveCloser, spellDirectiveOpener } from '../directive/syntax.ts'
@@ -19,6 +20,7 @@ import { withinLongest } from '../../length-bound.ts'
 import { spellBlockDirectiveOpener } from '../directive/block-spelling.ts'
 import { tryImage } from './image.ts'
 import { tryPipeTable } from './pipe-table.ts'
+import { writableContent, writeAdf } from '../../adf/document-writing.ts'
 
 type BlockContainer = 'directive' | 'document' | 'list-item' | 'quote'
 type Delimiters = readonly [string, string]
