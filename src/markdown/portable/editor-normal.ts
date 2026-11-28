@@ -1,7 +1,8 @@
 import type { AdfAttributes, AdfDocument, AdfMark, AdfNode } from '../../adf/document.ts'
 import type { JsonValue } from '../../json-value.ts'
-import { mergedTextRuns, nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
-import { joinsWhenRead } from '../adjacent-text.ts'
+import { joinsWhenRead } from '../inline/adjacent-text.ts'
+import { mergedTextRuns } from '../../adf/text-runs.ts'
+import { nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
 
 type JsonContainer = JsonValue[] | { [key: string]: JsonValue }
 

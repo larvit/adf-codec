@@ -1,7 +1,7 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import type { ConvertFault } from '../../result.ts'
 import { colourNames } from './colour-names.ts'
-import { identicalMarks } from '../../adf/document.ts'
+import { identicalMarks } from '../../adf/text-runs.ts'
 import { linkedAddress, smileyEmoji, smileys, spellableColour, spellableTitle, spellableUrl, storedHref, wellFormedFrom } from '../spellings.ts'
 import { readAdfMacro } from '../carry.ts'
 

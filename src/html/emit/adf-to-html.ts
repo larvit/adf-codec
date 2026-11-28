@@ -11,15 +11,17 @@ import { failure, success, type ConvertErrorPath, type Result } from '../../resu
 import { firstParagraphForm } from '../first-paragraph.ts'
 import { imageElement } from '../image-element.ts'
 import { inlineHtml, writableText } from './inline.ts'
-import { isUnmarkedSpellableText, nodeAttrs, nodeContent, writeAdf } from '../../adf/document.ts'
+import { isUnmarkedSpellableText } from '../../adf/text-runs.ts'
 import { itemOpener } from '../task-element.ts'
 import { languageClass } from '../language-class.ts'
 import { largestNesting } from '../../nesting.ts'
 import { longestOutput, tooLong } from '../../length-bound.ts'
 import { mediaImage } from '../media-element.ts'
+import { nodeAttrs, nodeContent } from '../../adf/document.ts'
 import { plainImage } from '../../adf/plain-image.ts'
 import { serializeCanonicalJson } from '../../canonical-json.ts'
 import { textBlockAttributes } from '../text-block-attributes.ts'
+import { writeAdf } from '../../adf/document-writing.ts'
 
 // depth: the nesting level of the block list holding the node, as `largestNesting` counts it; `attributes`: the `<li>`'s, `<td>`'s or `<th>`'s, built when its list or table checked it; `lead`: what stands before the inline content of a task or decision item.
 type Block = { depth: number; kind: 'block'; node: AdfNode; path: ConvertErrorPath }

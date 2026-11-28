@@ -3,10 +3,11 @@ import type { JsonSpelling } from '../canonical-json.ts'
 import type { JsonValue } from '../json-value.ts'
 import { canonicalJsonPieces } from '../canonical-json.ts'
 import { faulted, success, type ConvertErrorPath, type ConvertFault, type Read, type Result } from '../result.ts'
-import { isAdfNode, refusedShape } from './document.ts'
+import { isAdfNode } from './document-reading.ts'
 import { isJsonValue, nestingDepth, overNested } from '../json-value.ts'
 import { joinedWithin } from '../length-bound.ts'
 import { parseJsonText } from '../json-text.ts'
+import { refusedShape } from './document-writing.ts'
 
 // JSON `carriedNesting` found within the levels its position leaves, the one value `carriedNode` reads.
 export type BoundedJson = { readonly bounded: JsonValue }

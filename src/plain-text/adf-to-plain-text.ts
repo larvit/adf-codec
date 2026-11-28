@@ -7,8 +7,9 @@ import { imageText, linkSuffix, shownCard, taskBullet } from './shown-node.ts'
 import { largestNesting } from '../nesting.ts'
 import { linkAttrs, type LinkAttrs } from '../adf/mark-attributes.ts'
 import { longestOutput, tooLong } from '../length-bound.ts'
-import { nodeAttrs, nodeContent, nodeMarks, writeAdf } from '../adf/document.ts'
+import { nodeAttrs, nodeContent, nodeMarks } from '../adf/document.ts'
 import { shownLink, shownText, shownUrl, visibleText } from '../adf/shown-text.ts'
+import { writeAdf } from '../adf/document-writing.ts'
 
 // `parent`: the place of the node holding this one.
 type Place = { index: number; parent: Place | undefined }

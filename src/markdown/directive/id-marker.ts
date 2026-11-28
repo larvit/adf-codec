@@ -3,7 +3,7 @@ import type { Claims } from '../flavour.ts'
 import type { DirectiveAttributes } from './syntax.ts'
 import { directivePrefix, malformedDirective, markerOpener, pairFault, readAttributes, spellAttributes, spellStringAttribute } from './syntax.ts'
 import { failure, success } from '../../result.ts'
-import { readLineBack } from '../inline-content.ts'
+import { readLineBack } from '../inline/content.ts'
 
 // spec/flavour.md, The CommonMark blocks: text is what the line keeps once the marker after it is read.
 export type TrailingMarker = { attributes: Read<DirectiveAttributes>; text: string }

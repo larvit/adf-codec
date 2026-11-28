@@ -57,14 +57,13 @@ The scoring runs at f28819b4 (PR #249) averaged 5.88 and 5.63 overall, under the
 - `src/markdown/emit/line-escaping.ts:99` `readBack`: say in the code why three escape passes suffice.
 - `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: seven seats named it. A read drops the entry and a hit skips the walk's depth guards. Keep its take, ask and depth rebasing in one type whose name says a read uses the entry up, apart from the four look-alike result types at `:23`.
 - `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: six seats named it. It is correct only while it agrees with `trimPass`, and nothing states or enforces that. Say in the code why it runs in rounds, what ends them, and what happens where it and `trimPass` disagree.
-- `src/markdown/inline-content.ts:45` `parseInlineContent`: the inline reader sits loose at the `markdown/` root, beside a second `inline-content.ts` in `parse/` that six seats opened by mistake. Give the shared inline reader a directory of its own, and `src/markdown/parse/inline-content.ts:11` `readInlineContent` a file name of its own.
-- `src/html/parse/foreign.ts:110` `headContent`: the comment above it describes `hiddenElements`. Move it there.
+- `src/markdown/parse/inline-content.ts:11` `readInlineContent`: six seats opened it mistaking it for the shared inline reader, now in `src/markdown/inline/`. Give it a file name of its own.
 
 Keep every output byte-identical: the round-trip properties and the CommonMark suite must pass unchanged.
 
 ### 223. Read `colspan` and `rowspan` on a cell of foreign HTML as the cell's spans.
 
-`readForeignHtml` (`src/html/parse/foreign.ts`) drops every attribute of a `<td>` and `<th>`, so a
+`readForeignHtml` (`src/html/parse/foreign/`) drops every attribute of a `<td>` and `<th>`, so a
 table from an email or a CMS loses its merged cells and its columns shift. Revise
 `docs/decisions.md` §Foreign HTML reads best effort and is never refused with it.
 
@@ -88,7 +87,7 @@ The reader panel of §The HTML dialect expected a `blockTaskItem` as an `<li>` o
 
 ### 222. Place each node foreign HTML reads where Atlassian's schema allows it, as in a table inside a quote read to blocks the quote can hold.
 
-`readForeignHtml` (`src/html/parse/foreign.ts`) places a node where the HTML places it: a
+`readForeignHtml` (`src/html/parse/foreign/`) places a node where the HTML places it: a
 `<table>` in a `<blockquote>`, a `<pre>` in a table header, an image in a list item. Jira's editor
 refuses some of those documents. `spec/html.md` → "Other HTML" states today's reading in its last
 paragraph. Which reading each misplaced node takes is a reader panel's pick.

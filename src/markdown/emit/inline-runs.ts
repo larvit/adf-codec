@@ -1,6 +1,7 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
-import { identicalMark, nodeMarks } from '../../adf/document.ts'
+import { identicalMark } from '../../adf/text-runs.ts'
 import { markSpelling } from '../mark-spellings.ts'
+import { nodeMarks } from '../../adf/document.ts'
 import { takesMark } from '../../adf/inline-nodes.ts'
 
 export type InlineRun = MarkedRun | PlainRun

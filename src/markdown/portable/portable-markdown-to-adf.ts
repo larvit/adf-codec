@@ -1,5 +1,5 @@
 import type { AdfDocument, AdfNode } from '../../adf/document.ts'
-import type { Block } from '../parse/blocks.ts'
+import type { Block } from '../parse/parsed-blocks.ts'
 import type { ConvertError, ConvertErrorPath, ParseError, Result, SourcePosition } from '../../result.ts'
 import type { FlavourBlockReaders, FlavourReading } from '../parse/markdown-to-adf.ts'
 import type { TaskListItem } from './task-list.ts'

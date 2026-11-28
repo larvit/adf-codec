@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { Block } from './blocks.ts'
+import type { Block } from './parsed-blocks.ts'
 import type { LinkDefinition } from '../commonmark/link-syntax.ts'
 import { parseBlocks } from './blocks.ts'
 

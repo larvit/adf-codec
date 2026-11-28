@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readAdfDocument } from './adf/document-reading.ts'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
@@ -11,7 +12,6 @@ import { adfToLosslessMarkdown } from './markdown/emit/adf-to-markdown.ts'
 import { htmlToAdf } from './html/parse/html-to-adf.ts'
 import { largestNesting } from './nesting.ts'
 import { losslessMarkdownToAdf } from './markdown/parse/markdown-to-adf.ts'
-import { readAdfDocument } from './adf/document.ts'
 import { withinEngineLimits } from './length-bound.ts'
 
 const em: AdfMark = { type: 'em' }

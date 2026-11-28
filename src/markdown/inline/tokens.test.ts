@@ -1,11 +1,11 @@
-import type { AdfDocument } from '../adf/document.ts'
+import type { AdfDocument } from '../../adf/document.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { adfToLosslessMarkdown } from './emit/adf-to-markdown.ts'
-import { flavourClaims } from './flavour.ts'
-import { inlineSource, readInlineToken } from './inline-tokens.ts'
-import { losslessMarkdownToAdf } from './parse/markdown-to-adf.ts'
+import { adfToLosslessMarkdown } from '../emit/adf-to-markdown.ts'
+import { flavourClaims } from '../flavour.ts'
+import { inlineSource, readInlineToken } from './tokens.ts'
+import { losslessMarkdownToAdf } from '../parse/markdown-to-adf.ts'
 
 const constructs = ['<!A>', '<??>', '<![CDATA[]]>']
 

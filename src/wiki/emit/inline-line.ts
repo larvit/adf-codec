@@ -1,6 +1,7 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import { escapedText, noformat } from './text-escaping.ts'
-import { holdsOnlyAttributes, identicalMark, identicalMarks, isSpellableText, nodeAttrs, nodeMarks } from '../../adf/document.ts'
+import { holdsOnlyAttributes, nodeAttrs, nodeMarks } from '../../adf/document.ts'
+import { identicalMark, identicalMarks, isSpellableText } from '../../adf/text-runs.ts'
 import { inlineCarry, inlineMacro } from '../carry.ts'
 import { linkedAddress, spellableColour, spellableTitle, spellableUrl, storedHref } from '../spellings.ts'
 import { success, type ConvertErrorPath, type Result } from '../../result.ts'
