@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Every writer names the first attribute or mark value nested past 500 levels in document order, at its node's `path`, where it named the last one at the empty path.
 - `adfToPortableMarkdown` writes a document whose text holds a mark with attributes past the longest output, dropping the mark as it drops any other mark it cannot spell; it refused such a document before.
