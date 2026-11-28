@@ -2064,3 +2064,34 @@ Inherited architect, would restructure first:
 - Shape: `src/adf/document.ts:117` `identicalMarks`: "two texts become one" is spelled three or four ways across adf, markdown and wiki
 - Navigation: `src/html/parse/foreign.ts:145` `readForeignHtml`: a whole second HTML reader behind a name that doesn't say so
 - Navigation: `src/markdown/portable/adf-to-portable-markdown.ts:65` `portableForm`: a portable output bug can live in `emit/`, since the writer is the lossless one behind a reduction
+
+## 2026-11-28T20:01:27Z, PR #250 at ba198e0, against d2ecd83
+
+Ruling: better
+
+| Seat | Navigation | Locality | Shape | Self-sufficiency | Overall |
+|---|---|---|---|---|---|
+| Mid A | better | better | better | same | better |
+| Inherited architect | better | better | better | same | better |
+
+Mid A, decided by:
+
+- Locality, Shape: `src/html/parse/foreign/open-elements.ts:27` `OpenElements`: each frame carries its own barrier, where a separate `barriers` stack had to stay in step with the frames, and only this file writes the state
+- Locality: `src/html/parse/foreign/open-elements.ts:38` `hiddenEnds`: a table per hidden element replaces a nested ternary over five tag names
+- Locality, Shape: `src/markdown/parse/containers.ts:114` `containerOpening`: a pure check, then the caller closes, then the containers open, where one loop did all three behind an `opened` flag
+- Shape, Navigation: `src/markdown/parse/blocks.ts:10` `parseBlocks`: a 47-line driver over lines, container stack, containers, leaves, pipe tables and parsed blocks, where one 668-line file held them all
+- Navigation, Shape: `src/adf/document-reading.ts:13` `readAdfDocument`: the boundary reader, the writer checks, nesting and text runs each have a named file
+- Locality: `src/markdown/commonmark/link-reference-definitions.ts:15` `readLinkDefinitions`: returns what it read, and the first-definition rule stands visibly in `defineLinks`
+- Navigation: `src/markdown/inline/content.ts:1` `parseInlineContent`: the inline reader's files sit in one folder, shrinking the flat `src/markdown/` listing
+
+Inherited architect, decided by:
+
+- Navigation, Shape: `src/adf/text-runs.ts:28` `mergedTextRuns`: the 3am question's merge and mark equality have their own small file, where they sat mid-way through a 309-line document.ts
+- Locality, Shape: `src/markdown/parse/blocks.ts:24` `readLine`: closing the leaf and opening containers is four visible lines, where `openContainers` closed it from inside its loop
+- Locality: `src/html/parse/foreign/open-elements.ts:22` `Marked`: the barrier rides each frame, leaving no second stack to drift
+- Locality, Shape: `src/html/parse/foreign/open-elements.ts:38` `hiddenEnds`: one table row per hidden element replaces a five-deep ternary
+- Shape: `src/html/parse/foreign/document.ts:7` `document`: one import line pulls 19 names from open-elements.ts, the widest interface in the chunk
+- Locality: `src/markdown/commonmark/link-reference-definitions.ts:15` `readLinkDefinitions`: pure now, its first-definition rule in `defineLinks`, a file whose name doesn't suggest link definitions
+- Shape: `src/markdown/parse/containers.ts:19` `ContainerState`: the name understates the tree, definitions and openers it holds, and its fields are open where a closure hid them
+- Shape: `src/adf/carried-json.ts:10` `carriedNode`: a carry reader imports `refusedShape` from document-writing.ts, so that name tells half the truth
+- Navigation: `src/html/parse/foreign/lines.ts:47` `endedLine`: `lines.ts` and `document.ts` now each name two different things in two folders
