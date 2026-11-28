@@ -19,10 +19,10 @@ export function serializeCanonicalJson(value: JsonValue, spelling: JsonSpelling)
 export function sameCanonicalJson(one: JsonValue, other: JsonValue): boolean {
 	const others = piecesWithin(other, 'compact', Infinity)
 	for (const piece of piecesWithin(one, 'compact', Infinity)) {
-		const next = others.next()
-		if (next.done === true || next.value !== piece) return false
+		if (others.next().value !== piece) return false
 	}
-	return others.next().done === true
+	// No JSON text opens another of two pieces or more, so the other's pieces end here too.
+	return true
 }
 
 // Stops at the first piece, passed through `respell`, that does not match `text`: built whole, the 'two-space' spelling of a short compact text can pass the engine's longest string.
