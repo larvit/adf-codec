@@ -8,7 +8,7 @@ export type Layout = { cells?: true; level: number; lines: number }
 
 export const bulletLists = ['bulletList', 'decisionList', 'taskList']
 export const cellTypes = ['tableCell', 'tableHeader']
-const itemTypes = ['blockTaskItem', 'listItem']
+export const itemTypes = ['blockTaskItem', 'listItem']
 
 // Children stand on one line where they are inline, a line feed apart in a list, an item and a table, a blank line apart between other blocks. A list's items nest one level below it, an item's blocks at its own.
 export function layoutOf(node: AdfNode): Layout {
