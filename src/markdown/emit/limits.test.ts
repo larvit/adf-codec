@@ -96,12 +96,18 @@ test('refuses a card whose data attribute alone spells JSON past V8\'s longest s
 	assert.equal(pastTheBound(adfToLosslessMarkdown(document(paragraph({ attrs: { data }, type: 'inlineCard' })))), true)
 })
 
-test('refuses a block directive whose attribute, or whose marks, alone spell JSON past V8\'s longest string', () => {
+function pastTheBoundAlone(): AdfAttributes {
 	const shared = 'a'.repeat(2 ** 24)
-	const parameters = Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`key${index}`, shared]))
-	const extension: AdfNode = { attrs: { extensionKey: 'k', extensionType: 't', parameters }, type: 'extension' }
+	return Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`key${index}`, shared]))
+}
+
+test('refuses a block directive whose attribute alone spells JSON past V8\'s longest string', () => {
+	const extension: AdfNode = { attrs: { extensionKey: 'k', extensionType: 't', parameters: pastTheBoundAlone() }, type: 'extension' }
 	assert.equal(pastTheBound(adfToLosslessMarkdown(document(extension))), true)
-	const marked: AdfNode = { attrs: { extensionKey: 'k', extensionType: 't' }, marks: [{ attrs: parameters, type: 'futureMark' }], type: 'extension' }
+})
+
+test('refuses a block directive whose marks alone spell JSON past V8\'s longest string', () => {
+	const marked: AdfNode = { attrs: { extensionKey: 'k', extensionType: 't' }, marks: [{ attrs: pastTheBoundAlone(), type: 'futureMark' }], type: 'extension' }
 	assert.equal(pastTheBound(adfToLosslessMarkdown(document(marked))), true)
 })
 
