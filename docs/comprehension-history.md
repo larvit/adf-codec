@@ -1952,3 +1952,115 @@ Junior A, decided by:
 - Locality: `src/adf/document.ts:66` `writeAdf`: every writer opens through one function, where each repeated the checks by hand
 - Locality: `src/plain-text/shown-node.ts:7` `imageText`: the lossy wiki writer uses plain text's image and card text, where it kept copies a comment claimed matched
 - Locality: `src/wiki/emit/lossy-form.ts:69` `sameLevelBlocks`: the recursion's bound depends on a level rule in another file and an iterator stack that opens item and cell chains
+
+## 2026-11-28T19:17:16Z, PR #249 at f28819b4
+
+| Seat | Navigation | Locality | Shape | Self-sufficiency | Overall |
+|---|---|---|---|---|---|
+| Junior A | 7 | 5.5 | 6 | 5 | 6 |
+| Mid A | 7 | 5 | 6 | 5 | 5.5 |
+| Maintainability senior | 7 | 5.5 | 6 | 5.5 | 6 |
+| Inherited architect | 7 | 5.5 | 6 | 6 | 6 |
+| Mean | 7.00 | 5.38 | 6.00 | 5.38 | 5.88 |
+
+Junior A, hardest first:
+
+- Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: the case table's states carry no meaning in place, and their derivation lives only in docs/decisions.md
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: a linked list changed in rounds, three loops deep before the trimmed edges are known
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: reference-keyed state the reader and the writer share, where an earlier call decides a later answer
+- Shape: `src/markdown/emit/inline-line.ts:123` `settledLine`: the generic fallback loop hides which fallback runs, and the 32 passes go unexplained
+- Shape: `src/markdown/emit/line-escaping.ts:99` `readBack`: escapes held as per-character codes, claimed by a switch over token kinds
+- Shape: `src/markdown/emit/adf-to-markdown.ts:336` `tryList`: one long function carries the readable spelling, the items, the directive fallback, headroom and id markers
+- Locality: `src/markdown/parse/blocks.ts:273` `matchBlankLine`: closure state changed by many inner functions
+- Shape: `src/html/parse/html-to-adf.ts:131` `readBlockAt`: an explicit stack whose table rows are patched in place
+
+Mid A, hardest first:
+
+- Self-sufficiency, Shape, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: ten interlocking predicates in two verdict vocabularies, derived in a document outside the code
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: a linked list mutated in rounds, its termination argued only in comments
+- Self-sufficiency: `src/markdown/emit/inline-line.ts:123` `settledLine`: the rule behind the spanned and parted groupings lives in spec/flavour.md
+- Shape: `src/markdown/emit/line-escaping.ts:99` `readBack`: a fixed-point loop over escapes held as byte codes, switching on token kinds defined elsewhere
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: state shared between reader and writer, trusted only after tracing both sides
+- Locality: `src/markdown/parse/blocks.ts:162` `blockTree`: container matching in closures over mutable tree state
+- Locality: `src/markdown/parse/markdown-to-adf.ts:69` `readBlocks`: id-marker state carried across loop iterations, with a branch for an earlier release
+- Locality: `src/markdown/directive/syntax.ts:109` `readDirectiveLine`: module-level sticky regexes whose `lastIndex` is hidden shared state
+- Navigation: `src/markdown/parse/inline-content.ts:11` `readInlineContent`: shares its file name with `src/markdown/inline-content.ts`, which cost a wrong open
+
+Maintainability senior, hardest first:
+
+- Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: an order-dependent sweep whose correctness argument lives in docs/decisions.md
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: a memo hit skips the depth guard a fresh walk would hit, so each cached spelling is valid for one caller's depth
+- Locality: `src/markdown/emit/inline-line.ts:123` `settledLine`: two writers supply their own fallbacks, each with a termination argument of its own
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: predicts what `trimPass` will do, and nothing enforces that the two agree
+- Shape: `src/markdown/emit/line-escaping.ts:99` `readBack`: every branch of the escape switch interacts with the others through the loop
+- Shape: `src/html/parse/foreign.ts:290` `endHidden`: a five-deep ternary, and three stacks only discipline keeps consistent
+- Self-sufficiency: `src/html/parse/foreign.ts:110` `headContent`: the comment above it describes `hiddenElements`
+- Locality, Navigation: `src/markdown/parse/inline-content.ts:11` `readInlineContent`: the reader asks the writer, and two files share the name
+- Shape: `src/markdown/parse/blocks.ts:273` `matchBlankLine`: the CommonMark container algorithm with tab columns
+
+Inherited architect, would restructure first:
+
+- Navigation: `src/markdown/inline-content.ts:55` `readLineBack`: the inline reader sits outside `parse/`, beside a wrapper of the same file name under it
+- Locality, Overall: `src/markdown/emit/inline-line.ts:123` `settledLine`: the read-back loop spreads over four files and no file is named for it
+- Locality: `src/markdown/emit/spelling-questions.ts:1` `commonMarkSpelling`: the reader asks the writer through an allow-listed hole in the boundary
+- Shape: `src/markdown/flavour.ts:192` `Claims`: `src/markdown/` holds sixteen things, eleven of them loose files of mixed purpose
+- Shape: `src/markdown/commonmark/grammar.ts:1` `grammar.ts`: 31 exports spanning blocks, inlines and character classes
+- Shape: `src/markdown/directive/syntax.ts:109` `readDirectiveLine`: about 40 exports, reading and spelling together
+- Navigation: `src/html/emit/node-element.ts:1` `node-element.ts`: one base name over three files, and `carry-element.ts` over two
+- Shape: `src/adf/document.ts:38` `readAdfDocument`: the boundary reader shares its file with node helpers, and nesting lives in three files
+- Locality: `src/markdown/emit/unspellable-runs.ts:33` `unspellableRuns`: a forward then backward verdict sweep where order matters
+- Locality: `src/html/parse/foreign.ts:53` `Reading`: where each new source's special case will land
+
+## 2026-11-28T19:22:10Z, PR #249 rerun at f28819b4
+
+| Seat | Navigation | Locality | Shape | Self-sufficiency | Overall |
+|---|---|---|---|---|---|
+| Junior A | 7 | 5.5 | 6 | 5 | 5.5 |
+| Mid A | 6 | 4.5 | 6 | 4.5 | 5 |
+| Maintainability senior | 7 | 5.5 | 6 | 5.5 | 6 |
+| Inherited architect | 6.5 | 5.5 | 6 | 5.5 | 6 |
+| Mean | 6.63 | 5.25 | 6.00 | 5.13 | 5.63 |
+
+Junior A, hardest first:
+
+- Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: four standings, three verdicts and an order-dependent sweep whose derivation lives in docs/decisions.md
+- Shape: `src/markdown/emit/line-escaping.ts:99` `readBack`: two parallel byte arrays, a faulted special case and a switch on thirteen token kinds held together
+- Shape: `src/markdown/emit/inline-line.ts:123` `settledLine`: a generic loop over three type parameters, read through both of its callers to know what one pass does
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: a hand-built linked list judged in rounds, inside a fixpoint loop inside `settledLine`
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: the parser asks the writer through a memo keyed by identity that drops entries on read
+- Self-sufficiency: `src/markdown/emit/inline-runs.ts:18` `inlineRuns`: mark order bears the grouping, and nothing says why the order is safe
+- Shape: `src/html/parse/foreign.ts:290` `endHidden`: a nested ternary that needs the HTML standard beside it
+- Navigation: `src/markdown/parse/inline-content.ts:11` `readInlineContent`: same file name and nearly the same function name as the parser one directory up
+
+Mid A, hardest first:
+
+- Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: two coined vocabularies in one sweep, the cases derived in a document outside the code
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: a mutable linked list judged in rounds, with nothing saying why rounds are needed or what stops them
+- Self-sufficiency: `src/markdown/emit/line-escaping.ts:99` `readBack`: why three passes suffice is not stated
+- Locality: `src/markdown/parse/blocks.ts:273` `matchBlankLine`: the container state machine lives in closures that mutate shared arrays
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: shared by reference between writer and reader, and a hit skips the walk's depth guards
+- Locality: `src/html/parse/foreign.ts:290` `endHidden`: image and aside state crosses element closes out of sight of the closing frame
+- Self-sufficiency: `src/markdown/emit/inline-line.ts:123` `settledLine`: two callers behave differently per pass, and the 32 points to a decision
+- Navigation: `src/markdown/parse/inline-content.ts:11` `readInlineContent`: an 18-line wrapper sharing its file name with the real parser
+
+Maintainability senior, hardest first:
+
+- Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: seven predicates feed a case table whose completeness only docs/decisions.md argues
+- Locality, Self-sufficiency: `src/markdown/emit/inline-line.ts:123` `settledLine`: convergence within 32 passes depends on fallbacks in two directories and is stated nowhere
+- Locality: `src/markdown/portable/inline-reduction.ts:204` `withoutEdgeWhitespace`: correct only while it matches `trimPass`, which neither site states or enforces
+- Self-sufficiency: `src/markdown/emit/line-escaping.ts:99` `readBack`: a second fixpoint whose three-pass bound goes unexplained
+- Locality: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: taking an entry removes it, and the reader reaches it through the writer
+- Locality: `src/markdown/parse/blocks.ts:273` `matchBlankLine`: closures over mutable state, with leaves mutated in place
+- Shape, Locality: `src/plain-text/adf-to-plain-text.ts:68` `openNode`: a stack machine mutating a shared `Writing` with deferred restores, its fields packed into long comment lines
+
+Inherited architect, would restructure first:
+
+- Navigation, Shape: `src/markdown/inline-content.ts:45` `parseInlineContent`: the inline parser sits at the `markdown/` root, among seventeen entries holding four concepts
+- Navigation: `src/markdown/parse/inline-content.ts:11` `readInlineContent`: sounds like the inline parser and is a wrapper
+- Locality: `src/markdown/emit/spelling-questions.ts:1` `commonMarkSpelling`: the reader calls the writer, a two-way dependency between the halves
+- Locality, Overall: `src/markdown/emit/inline-line.ts:123` `settledLine`: the read-back fixpoint spreads over three files with caps of 32 and 3, its invariant stated in no one place
+- Self-sufficiency: `src/markdown/emit/unspellable-runs.ts:49` `pairVerdicts`: the sweep's reason lives in docs/decisions.md
+- Shape: `src/markdown/emit/adf-to-markdown.ts:142` `spellingMemo`: named a memo, though a read drops the entry
+- Shape: `src/adf/document.ts:117` `identicalMarks`: "two texts become one" is spelled three or four ways across adf, markdown and wiki
+- Navigation: `src/html/parse/foreign.ts:145` `readForeignHtml`: a whole second HTML reader behind a name that doesn't say so
+- Navigation: `src/markdown/portable/adf-to-portable-markdown.ts:65` `portableForm`: a portable output bug can live in `emit/`, since the writer is the lossless one behind a reduction
