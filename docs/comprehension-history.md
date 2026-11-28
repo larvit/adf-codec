@@ -1861,3 +1861,51 @@ Inherited architect, would restructure first:
 - Self-sufficiency, Overall: `src/markdown/emit/unspellable-runs.ts:223` `pairStanding`: the hardest corner doesn't stand alone
 - Locality: `src/markdown/emit/line-escaping.ts:99` `readBack`: the writer and the reader consult each other
 - Shape: `src/markdown/inline-content.ts:45` `parseInlineContent`: the markdown root mixes four kinds of thing in 16 entries
+
+## 2026-11-28T17:47:19Z, PR #248 at 4e5bc8c, against 4617dfb
+
+Ruling: worse
+
+| Seat | Navigation | Locality | Shape | Self-sufficiency | Overall |
+|---|---|---|---|---|---|
+| Mid A | same | worse | same | same | same |
+| Inherited architect | same | worse | worse | same | worse |
+| Maintainability senior | same | worse | same | same | worse |
+| Junior A | better | worse | same | same | worse |
+
+Mid A, decided by:
+
+- Locality: `src/wiki/emit/lossy-form.ts:52` `reducedBlocks`: every reducer threads a `Reduction` map, correct only if `heldBlocks` gathered each node `blocks` later looks up, and a miss drops content silently through `?? []`
+- Locality: `src/wiki/emit/lossy-form.ts:31` `nodeTooDeep`: the lossy wiki writer's depth refusal comes from plain text's `layoutOf` table, so a plain-text edit moves which documents the wiki writer refuses
+- Locality: `src/wiki/carry.ts:53` `readAdfMacro`: the `{adf}` macro's spelling lives in one file for writer and reader, where five places held it
+- Locality: `src/adf/document.ts:66` `writeAdf`: each writer's read-then-check opening is one function
+- Locality: `src/plain-text/shown-node.ts:7` `imageText`: one definition each for image text, card text and task markers, where two functions shared the name `imageText`
+
+Inherited architect, decided by:
+
+- Locality, Overall: `src/wiki/emit/lossy-form.ts:81` `reducedBlock`: every reducer reads its children from a map, correct only while `heldBlocks`, the inline test in `reducedBlocks`, `standsAsItsBlocks` and `blocks` agree on which nodes get an entry; a mismatch drops content silently
+- Locality, Shape: `src/wiki/emit/lossy-form.ts:52` `reducedBlocks`: two passes whose order nothing enforces, and six near-identical names (`block`, `blocks`, `reducedBlock`, `reducedBlocks`, `heldBlocks`, `itemBlocks`) where three were direct recursion
+- Locality: `src/wiki/emit/lossy-form.ts:286` `table`: the loose-child branch in `table` and `tableRow` leaks the memo's membership rule into the callers
+- Navigation, Locality: `src/plain-text/layout.ts:14` `layoutOf`: the lossy wiki writer's nesting refusal counts plain text's levels, so a wiki depth symptom leads into `src/plain-text/`
+- Navigation, Locality: `src/wiki/carry.ts:53` `readAdfMacro`: reading and writing the `{adf}` macro sit in one file with shared constants, where the reader re-spelled the writer's output as a regex
+- Locality: `src/adf/document.ts:66` `writeAdf`: the opening checks are one function, so a writer can no longer skip one
+- Shape, Locality: `src/plain-text/shown-node.ts:7` `imageText`: one definition where two functions shared the name with different results
+
+Maintainability senior, decided by:
+
+- Locality, Overall: `src/wiki/emit/lossy-form.ts:52` `reducedBlocks`: a reducer is correct only if `heldBlocks` gathered exactly the nodes it looks up, and `reducedBlock` answers a miss with `?? []`, so a new reducer can drop content silently
+- Locality, Overall: `src/wiki/emit/lossy-form.ts:109` `blocks`: the loop carries an `undefined` sentinel to close an item's or cell's last line, and takes items and cells apart itself
+- Locality: `src/plain-text/layout.ts:14` `layoutOf`: it also sets the lossy wiki writer's nesting refusal and which nodes it flattens, and nothing there says a second format reads it
+- Locality: `src/wiki/emit/lossy-form.ts:286` `table`: a two-way split on loose children whose reason the code doesn't give
+- Locality: `src/wiki/carry.ts:53` `readAdfMacro`: the `{adf}` macro's writer and reader share one file and one set of constants
+- Locality: `src/adf/document.ts:66` `writeAdf`: the writers open through one function instead of each repeating the checks
+- Locality: `src/plain-text/shown-node.ts:7` `imageText`: the lossy wiki writer's own copies are gone
+
+Junior A, decided by:
+
+- Locality, Overall: `src/wiki/emit/lossy-form.ts:52` `reducedBlocks`: every reducer threads a map keyed by node identity, correct only if `heldBlocks` gathers exactly the nodes `blocks`, `list`, `table` and `tableRow` look up; a miss drops content silently
+- Locality, Overall: `src/wiki/emit/lossy-form.ts:31` `nodeTooDeep`: the wiki writer's 500-level refusal depends on plain text's `layoutOf` levels, where every node counted one
+- Locality: `src/plain-text/shown-node.ts:7` `imageText`: card, image and task wording written once, though a wording change for plain text now changes the lossy wiki writer too
+- Navigation: `src/wiki/carry.ts:53` `readAdfMacro`: everything that writes or reads the `{adf}` macro is in one file, where a symptom had four places to check
+- Navigation, Locality: `src/adf/document.ts:66` `writeAdf`: the preamble each writer opened with is one named function
+- Navigation: `src/plain-text/layout.ts:14` `layoutOf`: layout and shown-node text split out, so spacing and wording symptoms land in different files
