@@ -1092,11 +1092,9 @@ both throws as the same `tooLong`, so every engine stops at the same block with 
 `canonicalJsonPieces` adds each string's length, a key's too, to the JSON before it, and where the
 sum passes the bound yields the string unquoted, so `joinedWithin` refuses it before `JSON.stringify`
 runs: V8 aborts the process on the second `JSON.stringify` of a 2^28-character string.
-`serializeCanonicalJson` returns that refusal as its result, and a spelling that answers `undefined`
-for a node its format cannot write answers so for JSON past the bound too: the node then rides the
-carry, which refuses it as `tooLong`. `sameCanonicalJson` compares two values piece by piece and
-never builds either string, so it answers past the bound. No library code throws on purpose, and
-`withinEngineLimits` catches only an engine's own throws.
+`serializeCanonicalJson` returns that refusal as its result. The HTML attribute spellers and the
+markdown inline and mark spellers answer `undefined` for an attribute whose JSON passes the bound,
+as they do for a node they cannot write: the node then rides the carry, which refuses its JSON.
 
 JavaScriptCore builds a joined block up to its own longest string, 2^31 − 1, before the check. Past
 that, JavaScriptCore throws `Out of memory`, which is `engine-limit` (§Which code a cause takes).
