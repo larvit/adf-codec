@@ -121,7 +121,6 @@ function blocks(nodes: readonly AdfNode[], reduction: Reduction): AdfNode[] {
 		else {
 			closeLoose()
 			if (node !== undefined && standsAsItsBlocks(node)) {
-				append(reduced, ownText(node))
 				pending.push(undefined)
 				append(pending, [...nodeContent(node)].reverse())
 			} else if (node !== undefined) append(reduced, reducedBlock(node, reduction))
@@ -164,12 +163,9 @@ function block(node: AdfNode, reduction: Reduction): AdfNode[] {
 function otherBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
 	const content = nodeContent(node)
 	if (blockNodeModel(node.type)?.contentModel === 'inline') return [paragraph(inlines(content))]
-	return [...ownText(node), ...blocks(content, reduction)]
-}
-
-function ownText(node: AdfNode): AdfNode[] {
 	const shown = shownCard(node) ?? node.text
-	return shown === undefined ? [] : [paragraph(inlines(textNodes(shown, [])))]
+	const own = shown === undefined ? [] : [paragraph(inlines(textNodes(shown, [])))]
+	return [...own, ...blocks(content, reduction)]
 }
 
 // A loop, since `push(...items)` throws past the engine's argument limit (docs/decisions.md §Nothing spreads an unbounded array).
@@ -292,7 +288,7 @@ function table(rows: readonly AdfNode[], reduction: Reduction): AdfNode[] {
 	const after: AdfNode[] = []
 	for (const row of rows) {
 		if (row.type === 'tableRow') append(spelled, tableRow(row, after, reduction))
-		else append(after, blocks([row], reduction))
+		else append(after, isLoose(row) ? otherBlock(row, reduction) : blocks([row], reduction))
 	}
 	return [...(spelled.length === 0 ? [] : [{ attrs: plainTable, content: spelled, type: 'table' }]), ...after]
 }
@@ -301,7 +297,7 @@ function tableRow(row: AdfNode, after: AdfNode[], reduction: Reduction): AdfNode
 	const cells: AdfNode[] = []
 	for (const cell of nodeContent(row)) {
 		if (cellTypes.includes(cell.type)) cells.push({ content: [paragraph(joinedLines(blocks(nodeContent(cell), reduction).flatMap(lines)))], type: cell.type })
-		else append(after, blocks([cell], reduction))
+		else append(after, isLoose(cell) ? otherBlock(cell, reduction) : blocks([cell], reduction))
 	}
 	return cells.length === 0 ? [] : [{ content: cells, type: 'tableRow' }]
 }

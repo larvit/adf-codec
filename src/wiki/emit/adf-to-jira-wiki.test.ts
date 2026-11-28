@@ -873,6 +873,19 @@ test('the lossy writer writes the text a table or a row holds directly after the
 	assert.equal(lossy({ content: [row, text('KEPT-TABLE')], type: 'table' }), '|c|\n\nKEPT-TABLE')
 })
 
+for (const [name, node, written] of [
+	['a linked text as plain text', text('L', link), '|c|\n\nL'],
+	['a marked text as plain text', text('KEPT', bold), '|c|\n\nKEPT'],
+	['a mention as its shown text', mention({ id: 'u1', text: '@KEPT' }), '|c|\n\n@KEPT'],
+	['nothing for a hard break', hardBreak, '|c|'],
+] as const) {
+	test(`the lossy writer writes ${name}, where a table or a row holds it directly`, () => {
+		const cells = [cell('tableCell', text('c'))]
+		assert.equal(lossy({ content: [{ content: [...cells, node], type: 'tableRow' }], type: 'table' }), written)
+		assert.equal(lossy({ content: [{ content: cells, type: 'tableRow' }, node], type: 'table' }), written)
+	})
+}
+
 for (const type of ['listItem', 'tableCell']) {
 	test(`the lossy writer writes a ${type} nested directly in its kind 20,000 times, a paragraph in each`, () => {
 		const chain = wrapped<AdfNode[]>(20_000, [], (inner) => [paragraph(text('a')), { content: inner, type }, text('b')])
