@@ -56,7 +56,8 @@ function spanAttribute(name: string, value: JsonValue | undefined): string | und
 
 function widthsAttribute(colwidth: JsonValue | undefined): string | undefined {
 	if (colwidth === undefined) return ''
-	return isNumberList(colwidth) ? ` data-colwidth="${serializeCanonicalJson(colwidth, 'compact').slice(1, -1)}"` : undefined
+	const widths = isNumberList(colwidth) ? serializeCanonicalJson(colwidth, 'compact') : undefined
+	return widths?.ok === true ? ` data-colwidth="${widths.value.slice(1, -1)}"` : undefined
 }
 
 function ownKey(name: string): string {

@@ -1,4 +1,5 @@
 import type { JsonValue } from './json-value.ts'
+import type { Result } from './result.ts'
 import { joinedWithin, longestOutput } from './length-bound.ts'
 
 // 'five-level' is the block carry's (docs/decisions.md §The block carry indents five levels in two spaces and writes deeper values compact): indenting every level makes the length quadratic in the nesting.
@@ -10,11 +11,18 @@ type Member = { key: string | undefined; value: JsonValue }
 
 type Pending = string | { depth: number; value: JsonValue }
 
-export function serializeCanonicalJson(value: JsonValue, spelling: JsonSpelling): string {
-	const joined = joinedWithin(canonicalJsonPieces(value, spelling))
-	// V8's own throw past its longest string, so every engine answers alike and `withinEngineLimits` refuses it as `tooLong`.
-	if (!joined.ok) throw new RangeError('Invalid string length')
-	return joined.value
+export function serializeCanonicalJson(value: JsonValue, spelling: JsonSpelling): Result<string> {
+	return joinedWithin(canonicalJsonPieces(value, spelling))
+}
+
+// Compares piece by piece and never builds the JSON, so it answers for values whose JSON passes the bound too.
+export function sameCanonicalJson(one: JsonValue, other: JsonValue): boolean {
+	const others = piecesWithin(other, 'compact', Infinity)
+	for (const piece of piecesWithin(one, 'compact', Infinity)) {
+		const next = others.next()
+		if (next.done === true || next.value !== piece) return false
+	}
+	return others.next().done === true
 }
 
 // Stops at the first piece, passed through `respell`, that does not match `text`: built whole, the 'two-space' spelling of a short compact text can pass the engine's longest string.
@@ -32,7 +40,11 @@ export function spellsCanonicalJson(value: JsonValue, spelling: JsonSpelling, te
 	return offset === text.length
 }
 
-export function* canonicalJsonPieces(value: JsonValue, spelling: JsonSpelling): Generator<string> {
+export function canonicalJsonPieces(value: JsonValue, spelling: JsonSpelling): Generator<string, void> {
+	return piecesWithin(value, spelling, longestOutput)
+}
+
+function* piecesWithin(value: JsonValue, spelling: JsonSpelling, bound: number): Generator<string, void> {
 	const levels = indentedLevels[spelling]
 	const pending: Pending[] = [{ depth: 0, value }]
 	let length = 0
@@ -46,7 +58,7 @@ export function* canonicalJsonPieces(value: JsonValue, spelling: JsonSpelling): 
 		const indent = depth < levels ? '  ' : ''
 		if (Array.isArray(held)) schedule(pending, '[', held.map((item) => ({ key: undefined, value: item })), ']', indent, depth)
 		else if (held !== null && typeof held === 'object') schedule(pending, '{', objectMembers(held), '}', indent, depth)
-		else if (typeof held === 'string' && length + held.length + 2 > longestOutput) {
+		else if (typeof held === 'string' && length + held.length + 2 > bound) {
 			// JSON.stringify can abort V8 on a string this long, past any try: yield it raw, then the two characters its quotes add, so the pieces' total passes the bound and the caller refuses.
 			yield held
 			yield '""'

@@ -1798,3 +1798,7 @@ Read most (opens and searches):
 - `src/markdown/emit/adf-to-markdown.ts` 1
 - `src/markdown/emit/image.ts` 1
 - `src/markdown/emit/line-escaping.ts` 1
+
+## Reading cost, chunk 9e81d14f41d4, finished 2026-11-28T18:16:43Z
+
+50124 new input tokens before the first commit.

@@ -1,13 +1,15 @@
 import type { AdfMark } from '../../adf/document.ts'
 import type { BlockType } from '../../adf/block-nodes.ts'
 import type { JsonValue } from '../../json-value.ts'
+import type { Result } from '../../result.ts'
 import { blockNodeModel } from '../../adf/block-nodes.ts'
 import { isAdfMark } from '../../adf/document.ts'
 import { markVocabularies } from '../../adf/mark-attributes.ts'
 import { overNested } from '../../json-value.ts'
-import { serializeCanonicalJson } from '../../canonical-json.ts'
+import { sameCanonicalJson } from '../../canonical-json.ts'
 import { spellAttributes, spellDirectiveOpener, spellJsonAttribute, spellStringAttribute } from './syntax.ts'
 import { spellMarkVocabulary } from '../mark-spellings.ts'
+import { success } from '../../result.ts'
 
 const argumentByType = new Map(
 	Object.entries({
@@ -42,7 +44,7 @@ export function markValues(marks: readonly AdfMark[]): JsonValue {
 }
 
 // `undefined` where the JSON array nests past largestNesting.
-export function spellBlockMarks(marks: readonly AdfMark[]): string | undefined {
+export function spellBlockMarks(marks: readonly AdfMark[]): Result<string> | undefined {
 	const named: string[] = []
 	for (const mark of marks) {
 		const vocabulary = markVocabularies.get(mark.type)
@@ -50,7 +52,7 @@ export function spellBlockMarks(marks: readonly AdfMark[]): string | undefined {
 		if (attributes === undefined) return overNested(markValues(marks)) ? undefined : spellJsonAttribute(markValues(marks))
 		named.push(`${mark.type}${attributes}`)
 	}
-	return spellStringAttribute(named.join(' '))
+	return success(spellStringAttribute(named.join(' ')))
 }
 
 export function readMarkValues(value: JsonValue): AdfMark[] | undefined {
@@ -60,5 +62,5 @@ export function readMarkValues(value: JsonValue): AdfMark[] | undefined {
 		if (!isAdfMark(item)) return undefined
 		marks.push(item)
 	}
-	return serializeCanonicalJson(markValues(marks), 'compact') === serializeCanonicalJson(value, 'compact') ? marks : undefined
+	return sameCanonicalJson(markValues(marks), value) ? marks : undefined
 }

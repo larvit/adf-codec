@@ -2,18 +2,19 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { JsonValue } from './json-value.ts'
-import { canonicalJsonPieces, serializeCanonicalJson, spellsCanonicalJson } from './canonical-json.ts'
+import { canonicalJsonPieces, sameCanonicalJson, serializeCanonicalJson, spellsCanonicalJson } from './canonical-json.ts'
 import { longestOutput } from './length-bound.ts'
+import { valueOf } from './conformance/property-harness.ts'
 
 test('sorts object keys recursively', () => {
 	const value = { b: 1, a: { d: 2, c: 3 } }
-	assert.equal(serializeCanonicalJson(value, 'compact'), '{"a":{"c":3,"d":2},"b":1}')
+	assert.equal(valueOf(serializeCanonicalJson(value, 'compact')), '{"a":{"c":3,"d":2},"b":1}')
 })
 
 test('spells two-space indentation the way the corpus holds it', () => {
 	const value = { content: [{ text: 'x', type: 'text' }], type: 'doc', version: 1 }
 	assert.equal(
-		serializeCanonicalJson(value, 'two-space'),
+		valueOf(serializeCanonicalJson(value, 'two-space')),
 		[
 			'{',
 			'  "content": [',
@@ -32,7 +33,7 @@ test('spells two-space indentation the way the corpus holds it', () => {
 test('indents five levels and spells a value nested deeper compact on its line', () => {
 	const value = { a: { b: { c: { d: { e: { f: { g: 1 }, h: [1, 2] }, i: [] } } } } }
 	assert.equal(
-		serializeCanonicalJson(value, 'five-level'),
+		valueOf(serializeCanonicalJson(value, 'five-level')),
 		[
 			'{',
 			'  "a": {',
@@ -54,40 +55,40 @@ test('spells five-level indentation in a length linear in the compact spelling',
 	const levels = 200000
 	const array = nested(levels, (inner) => [inner])
 	const added = '\n'.length * 10 + 2 * (1 + 2 + 3 + 4 + 5) + 2 * (4 + 3 + 2 + 1)
-	assert.equal(serializeCanonicalJson(array, 'five-level').length, serializeCanonicalJson(array, 'compact').length + added)
+	assert.equal(valueOf(serializeCanonicalJson(array, 'five-level')).length, valueOf(serializeCanonicalJson(array, 'compact')).length + added)
 })
 
 test('keeps empty objects and arrays on one line in both spellings', () => {
-	assert.equal(serializeCanonicalJson({ a: {}, b: [] }, 'two-space'), '{\n  "a": {},\n  "b": []\n}')
-	assert.equal(serializeCanonicalJson({ a: {}, b: [] }, 'compact'), '{"a":{},"b":[]}')
+	assert.equal(valueOf(serializeCanonicalJson({ a: {}, b: [] }, 'two-space')), '{\n  "a": {},\n  "b": []\n}')
+	assert.equal(valueOf(serializeCanonicalJson({ a: {}, b: [] }, 'compact')), '{"a":{},"b":[]}')
 })
 
 test('leaves non-ASCII raw', () => {
-	assert.equal(serializeCanonicalJson({ text: '🎉 räksmörgås' }, 'compact'), '{"text":"🎉 räksmörgås"}')
+	assert.equal(valueOf(serializeCanonicalJson({ text: '🎉 räksmörgås' }, 'compact')), '{"text":"🎉 räksmörgås"}')
 })
 
 test('spells scalars in canonical JSON', () => {
-	assert.equal(serializeCanonicalJson([null, true, false, 0, -1.5, 'a"b'], 'compact'), '[null,true,false,0,-1.5,"a\\"b"]')
+	assert.equal(valueOf(serializeCanonicalJson([null, true, false, 0, -1.5, 'a"b'], 'compact')), '[null,true,false,0,-1.5,"a\\"b"]')
 })
 
 test('spells a value nesting far past the levels a recursive walk survives', () => {
 	const levels = 200000
 	const array = nested(levels, (inner) => [inner])
 	const object = nested(levels, (inner) => ({ a: inner }))
-	assert.equal(serializeCanonicalJson(array, 'compact'), `${'['.repeat(levels)}1${']'.repeat(levels)}`)
-	assert.equal(serializeCanonicalJson(object, 'compact'), `${'{"a":'.repeat(levels)}1${'}'.repeat(levels)}`)
+	assert.equal(valueOf(serializeCanonicalJson(array, 'compact')), `${'['.repeat(levels)}1${']'.repeat(levels)}`)
+	assert.equal(valueOf(serializeCanonicalJson(object, 'compact')), `${'{"a":'.repeat(levels)}1${'}'.repeat(levels)}`)
 })
 
 test('holds a text to the canonical spelling, whole', () => {
 	const value = { a: [1, 2] }
 	assert.ok(spellsCanonicalJson(value, 'compact', '{"a":[1,2]}'))
-	assert.ok(spellsCanonicalJson(value, 'two-space', serializeCanonicalJson(value, 'two-space')))
+	assert.ok(spellsCanonicalJson(value, 'two-space', valueOf(serializeCanonicalJson(value, 'two-space'))))
 	assert.ok(!spellsCanonicalJson(value, 'compact', '{"a":[1,2]} '))
 	assert.ok(!spellsCanonicalJson(value, 'compact', '{"a":[1,2]'))
 	assert.ok(!spellsCanonicalJson(value, 'two-space', '{"a":[1,2]}'))
 	const deep = { a: { b: { c: { d: { e: { f: 1 } } } } } }
-	assert.ok(spellsCanonicalJson(deep, 'five-level', serializeCanonicalJson(deep, 'five-level')))
-	assert.ok(!spellsCanonicalJson(deep, 'five-level', serializeCanonicalJson(deep, 'two-space')))
+	assert.ok(spellsCanonicalJson(deep, 'five-level', valueOf(serializeCanonicalJson(deep, 'five-level'))))
+	assert.ok(!spellsCanonicalJson(deep, 'five-level', valueOf(serializeCanonicalJson(deep, 'two-space'))))
 	assert.ok(!spellsCanonicalJson(1e21, 'compact', '1e21'))
 })
 
@@ -155,12 +156,33 @@ const surrogateCuts: Record<string, string> = {
 }
 for (const [name, text] of Object.entries(surrogateCuts)) {
 	test(`spells a string longer than a slice as JSON.stringify spells it, with ${name}`, () => {
-		assert.equal(serializeCanonicalJson(text, 'compact'), JSON.stringify(text))
+		assert.equal(valueOf(serializeCanonicalJson(text, 'compact')), JSON.stringify(text))
 	})
 }
 
-test('throws V8\'s error for a string past the bound, as on every engine', () => {
-	assert.throws(() => serializeCanonicalJson('a'.repeat(longestOutput - 1), 'compact'), new RangeError('Invalid string length'))
+test('refuses a string past the bound as output too long, without a throw', () => {
+	const spelled = serializeCanonicalJson('a'.repeat(longestOutput - 1), 'compact')
+	assert.equal(!spelled.ok && spelled.error.code, 'unsupported-node-shape')
+})
+
+test('finds two values the same where their canonical JSON is, whatever order their keys take', () => {
+	assert.ok(sameCanonicalJson({ a: [1, { b: 'x', c: null }], d: -0 }, { d: -0, a: [1, { c: null, b: 'x' }] }))
+	assert.ok(sameCanonicalJson([], []))
+})
+
+test('finds two values different where one spells on past the other, or a piece differs', () => {
+	assert.ok(!sameCanonicalJson([1], [1, 2]))
+	assert.ok(!sameCanonicalJson([1, 2], [1]))
+	assert.ok(!sameCanonicalJson({ a: 0 }, { a: -0 }))
+	assert.ok(!sameCanonicalJson('1', 1))
+	assert.ok(!sameCanonicalJson({ a: '' }, { a: [] }))
+})
+
+test('compares values whose JSON passes the bound, without building it', () => {
+	const long = 'a'.repeat(longestOutput - 1)
+	assert.ok(sameCanonicalJson([long], [long]))
+	assert.ok(!sameCanonicalJson([long], [long, 1]))
+	assert.ok(!sameCanonicalJson([long, 1], [long, 2]))
 })
 
 test('finds that a text of exactly the bound spells a string', () => {

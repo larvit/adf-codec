@@ -639,6 +639,13 @@ test('refuses an image whose compared JSON passes V8\'s longest string, on every
 	assert.equal(!result.ok && result.error.code === 'unsupported-node-shape' && result.error.message.includes('536870888'), true)
 })
 
+test('refuses a card whose data attribute alone spells JSON past V8\'s longest string', () => {
+	const shared = 'a'.repeat(2 ** 24)
+	const data = Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`key${index}`, shared]))
+	const result = adfToHtml(document(paragraph({ attrs: { data }, type: 'inlineCard' })))
+	assert.equal(!result.ok && result.error.code === 'unsupported-node-shape' && result.error.message.includes('536870888'), true)
+})
+
 test('writes HTML exactly as long as V8\'s longest string', () => {
 	// Eight paragraphs, each `<p>`, its text, `</p>` and a line feed, make the bound exactly.
 	const block = paragraph(text('a'.repeat(536870888 / 8 - 8)))

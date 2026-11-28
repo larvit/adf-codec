@@ -1,6 +1,6 @@
 import type { AttributeKind, VocabularyPair, VocabularyValue } from '../../adf/attribute-vocabulary.ts'
 import type { CodeSpanCloser } from '../commonmark/backtick-runs.ts'
-import type { ConvertFault, Read } from '../../result.ts'
+import type { ConvertFault, Read, Result } from '../../result.ts'
 import type { InlineSource } from '../inline-tokens.ts'
 import type { JsonValue } from '../../json-value.ts'
 import { backslashEscape, holdsLoneSurrogate, holdsNullCharacter } from '../commonmark/grammar.ts'
@@ -10,6 +10,7 @@ import { largestNesting } from '../../nesting.ts'
 import { overNested } from '../../json-value.ts'
 import { parseJsonText } from '../../json-text.ts'
 import { serializeCanonicalJson } from '../../canonical-json.ts'
+import { success } from '../../result.ts'
 
 export type AttributeReading = { refusal: 'kind' | 'nesting'; value?: undefined } | { refusal?: undefined; value: VocabularyValue }
 
@@ -146,8 +147,9 @@ export function spellDirectiveOpener(name: string, argument: string | undefined,
 	return `${directivePrefix}${name}${argument === undefined ? '' : ` ${argument}`}${attributes === '' ? '' : ` ${attributes}`}`
 }
 
-export function spellJsonAttribute(value: JsonValue): string {
-	return quote(serializeCanonicalJson(value, 'compact'))
+export function spellJsonAttribute(value: JsonValue): Result<string> {
+	const json = serializeCanonicalJson(value, 'compact')
+	return json.ok ? success(quote(json.value)) : json
 }
 
 export function spellInlineDirectiveOpener(name: string): string {
@@ -162,16 +164,23 @@ export function spellStringAttribute(text: string): string {
 	return isBareToken(text) ? text : quote(text)
 }
 
-export function spellAttributeValue(value: VocabularyValue): string {
-	if (value.kind === 'boolean') return `${value.value}`
+export function spellAttributeValue(value: VocabularyValue): Result<string> {
+	if (value.kind === 'boolean') return success(`${value.value}`)
 	if (value.kind === 'json') return spellJsonAttribute(value.value)
-	if (value.kind === 'number') return spellStringAttribute(serializeCanonicalJson(value.value, 'compact'))
-	if (value.kind === 'numbers') return spellStringAttribute(value.value.map((item) => serializeCanonicalJson(item, 'compact')).join(','))
-	return spellStringAttribute(value.value)
+	if (value.kind === 'string') return success(spellStringAttribute(value.value))
+	const json = serializeCanonicalJson(value.value, 'compact')
+	if (!json.ok) return json
+	return success(spellStringAttribute(value.kind === 'number' ? json.value : json.value.slice(1, -1)))
 }
 
-export function spellVocabulary(pairs: readonly VocabularyPair[]): [string, string][] {
-	return pairs.map((pair): [string, string] => [pair.key, spellAttributeValue(pair)])
+export function spellVocabulary(pairs: readonly VocabularyPair[]): Result<[string, string][]> {
+	const spelled: [string, string][] = []
+	for (const pair of pairs) {
+		const value = spellAttributeValue(pair)
+		if (!value.ok) return value
+		spelled.push([pair.key, value.value])
+	}
+	return success(spelled)
 }
 
 export function unknownDirectiveFault(name: string): ConvertFault {

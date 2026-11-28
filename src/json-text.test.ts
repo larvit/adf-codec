@@ -8,7 +8,7 @@ import type { Result } from './result.ts'
 import { adfToHtml } from './html/emit/adf-to-html.ts'
 import { adfToLosslessMarkdown } from './markdown/emit/adf-to-markdown.ts'
 import { htmlToAdf } from './html/parse/html-to-adf.ts'
-import { jsonValue, propertyRuns, propertyTimeout } from './conformance/property-harness.ts'
+import { jsonValue, propertyRuns, propertyTimeout, valueOf } from './conformance/property-harness.ts'
 import { losslessMarkdownToAdf } from './markdown/parse/markdown-to-adf.ts'
 import { parseJsonText } from './json-text.ts'
 import { serializeCanonicalJson } from './canonical-json.ts'
@@ -69,7 +69,7 @@ test('reads a value nested far past the call stack without recursing', () => {
 test('reads back every value the canonical serializer writes', { timeout: propertyTimeout }, () => {
 	fc.assert(
 		fc.property(jsonValue, fc.constantFrom<JsonSpelling>('compact', 'five-level', 'two-space'), (value, spelling) => {
-			assert.deepEqual(parseJsonText(serializeCanonicalJson(value, spelling)), { value })
+			assert.deepEqual(parseJsonText(valueOf(serializeCanonicalJson(value, spelling))), { value })
 		}),
 		propertyRuns(500),
 	)

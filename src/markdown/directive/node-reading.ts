@@ -101,7 +101,8 @@ function readMarks(type: string, spelled: DirectiveValue, path: ConvertErrorPath
 	const marks = spelled.decoded.startsWith('[') ? readMarkArray(type, spelled.decoded, path) : readNamedMarks(type, spelled.decoded, path)
 	if (!marks.ok) return marks
 	const spelling = spellBlockMarks(marks.value)
-	return spelling === spelled.spelling ? marks : failure('unsupported-node-shape', `${type} spells its ${marksAttribute} attribute as ${marksAttribute}=${spelling}`, path)
+	if (spelling?.ok === false) return spelling
+	return spelling?.value === spelled.spelling ? marks : failure('unsupported-node-shape', `${type} spells its ${marksAttribute} attribute as ${marksAttribute}=${spelling?.value}`, path)
 }
 
 function readMarkArray(type: string, text: string, path: ConvertErrorPath): Result<AdfMark[]> {

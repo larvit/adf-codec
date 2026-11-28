@@ -7,6 +7,7 @@ import { commonMarkToAdf, losslessMarkdownToAdf } from './markdown-to-adf.ts'
 import { largestNesting } from '../../nesting.ts'
 import { portableMarkdownToAdf } from '../portable/portable-markdown-to-adf.ts'
 import { serializeCanonicalJson } from '../../canonical-json.ts'
+import { valueOf } from '../../conformance/property-harness.ts'
 
 const em: AdfMark = { type: 'em' }
 const readers = [commonMarkToAdf, losslessMarkdownToAdf, portableMarkdownToAdf]
@@ -499,7 +500,7 @@ test('refuses a carry holding an inline card a link marks, whether it stands alo
 	const card = { attrs: { url: 'https://e.com/r' }, marks: [{ attrs: { href: 'https://e.com/' }, type: 'link' }], type: 'inlineCard' }
 	const json = JSON.stringify(card).replaceAll('"', '\\"')
 	refused(losslessMarkdownToAdf(`!adf:carry{json="${json}"}\n`), 'unsupported-node-shape', 'every writer refuses', 'an inlineCard takes no link mark')
-	refused(losslessMarkdownToAdf(`\`\`\`adf:futureBlock\n${serializeCanonicalJson({ content: [card] }, 'five-level')}\n\`\`\`\n`), 'unsupported-node-shape', 'every writer refuses', 'an inlineCard takes no link mark')
+	refused(losslessMarkdownToAdf(`\`\`\`adf:futureBlock\n${valueOf(serializeCanonicalJson({ content: [card] }, 'five-level'))}\n\`\`\`\n`), 'unsupported-node-shape', 'every writer refuses', 'an inlineCard takes no link mark')
 })
 
 test('refuses a carry holding a shape every writer refuses, whether it stands alone, in a block or in a fence', () => {
