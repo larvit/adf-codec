@@ -812,6 +812,8 @@ input reads `message`.
   throwing Proxy and a bad array length, stay at the empty path: the copy tracks no path, and
   threading one through it wants the manual stack §Nothing recurses unbounded forces. The message
   names the violation.
+- A writer's `unsupported-nesting-depth` for an attribute or a mark value names the first such
+  node in document order, at its path (2026-11-28, the release review of 0.4.0).
 
 ## Publish on a version bump
 

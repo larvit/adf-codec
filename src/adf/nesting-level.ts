@@ -1,6 +1,7 @@
 import type { AdfAttributes, AdfMark, AdfNode } from './document.ts'
-import type { ConvertFault } from '../result.ts'
+import type { ConvertError } from '../result.ts'
 import { blockNodeModel } from './block-nodes.ts'
+import { firstRefusal } from './first-refusal.ts'
 import { inlineNodeModel } from './inline-nodes.ts'
 import { largestNesting } from '../nesting.ts'
 import { nodeAttrs, nodeContent, nodeMarks } from './document.ts'
@@ -26,27 +27,22 @@ export function attributeNestingMessage(key: string, type: string): string {
 	return `the ${key} attribute of ${type} nests deeper than the ${largestNesting} levels an attribute carries`
 }
 
-export function nestingFault(nodes: readonly AdfNode[]): ConvertFault | undefined {
-	const pending: AdfNode[] = [...nodes]
-	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-		const fault = attributesFault(nodeAttrs(node), node.type) ?? marksFault(nodeMarks(node))
-		if (fault !== undefined) return fault
-		for (const child of nodeContent(node)) pending.push(child)
-	}
-	return undefined
+export function nestingFault(nodes: readonly AdfNode[]): ConvertError | undefined {
+	const refused = firstRefusal(nodes, nodeContent, (node) => attributesRefusal(nodeAttrs(node), node.type) ?? marksRefusal(nodeMarks(node)))
+	return refused === undefined ? undefined : { code: 'unsupported-nesting-depth', message: refused.message, path: refused.path }
 }
 
-function marksFault(marks: readonly AdfMark[]): ConvertFault | undefined {
+function marksRefusal(marks: readonly AdfMark[]): string | undefined {
 	for (const mark of marks) {
-		const fault = attributesFault(nodeAttrs(mark), mark.type)
+		const fault = attributesRefusal(nodeAttrs(mark), mark.type)
 		if (fault !== undefined) return fault
 	}
 	return undefined
 }
 
-function attributesFault(attrs: AdfAttributes, type: string): ConvertFault | undefined {
+function attributesRefusal(attrs: AdfAttributes, type: string): string | undefined {
 	for (const [key, value] of Object.entries(attrs)) {
-		if (overNested(value)) return { code: 'unsupported-nesting-depth', message: attributeNestingMessage(key, type) }
+		if (overNested(value)) return attributeNestingMessage(key, type)
 	}
 	return undefined
 }

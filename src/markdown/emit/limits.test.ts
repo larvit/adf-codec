@@ -245,7 +245,9 @@ test('refuses marks and attributes nested deeper than the emitter carries', () =
 		`unsupported-nesting-depth: a carried node's JSON nests deeper than the ${largestNesting} levels its position leaves`,
 	)
 	assert.equal(markdown(adfToLosslessMarkdown(document(paragraph(card(largestNesting + 1))))), deeper('data', 'inlineCard'))
-	assert.deepEqual(path(adfToLosslessMarkdown(document(paragraph(card(largestNesting + 1))))), [])
+	assert.deepEqual(path(adfToLosslessMarkdown(document(paragraph(card(largestNesting + 1))))), ['content', 0, 'content', 0])
+	const twice = document(paragraph(card(largestNesting + 1)), paragraph({ marks: [{ attrs, type: 'em' }], text: 'x', type: 'text' }))
+	assert.equal(markdown(adfToLosslessMarkdown(twice)), deeper('data', 'inlineCard'))
 	roundTrips(paragraph(card(largestNesting)))
 	assert.equal(markdown(adfToLosslessMarkdown(document(marked(largestNesting - 2)))), deeper('marks', 'panel'))
 	assert.deepEqual(path(adfToLosslessMarkdown(document(marked(largestNesting - 2)))), ['content', 0])

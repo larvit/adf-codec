@@ -1,6 +1,6 @@
 import type { AdfDocument, AdfNode } from './document.ts'
 import { blockNodeModel } from './block-nodes.ts'
-import { failure, faulted, success, type ConvertError, type Result } from '../result.ts'
+import { failure, success, type ConvertError, type Result } from '../result.ts'
 import { firstRefusal } from './first-refusal.ts'
 import { inlineNodeModel } from './inline-nodes.ts'
 import { nestingFault } from './nesting-level.ts'
@@ -20,8 +20,8 @@ export function writeAdf<T>(document: unknown, write: (document: AdfDocument, co
 
 // `undefined` where the document holds no `content` key, which each format spells its own way.
 export function writableContent(document: AdfDocument): Result<readonly AdfNode[] | undefined> {
-	const fault = nestingFault(document.content ?? [])
-	if (fault !== undefined) return faulted(fault, [])
+	const overNested = nestingFault(document.content ?? [])
+	if (overNested !== undefined) return { error: overNested, ok: false }
 	if (document.version !== 1) return failure('unsupported-document-version', `no format this library writes carries ADF version ${document.version}`, [])
 	if (document.content === undefined) return success(undefined)
 	const refused = refusedShape(document.content)
