@@ -54,23 +54,14 @@ function reducedBlocks(content: readonly AdfNode[]): AdfNode[] {
 	const pending: AdfNode[] = notLoose(content)
 	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
 		gathered.push(node)
-		append(pending, heldBlocks(node))
+		append(pending, notLoose(nodeContent(node)))
 	}
 	const reduction: Reduction = new Map()
 	for (const node of gathered.reverse()) reduction.set(node, block(node, reduction))
 	return blocks(content, reduction)
 }
 
-// The blocks whose reduced form the reduction of `node` reads: none where that reduction reads `node`'s content as one line.
-function heldBlocks(node: AdfNode): AdfNode[] {
-	const content = nodeContent(node)
-	if (blockNodeModel(node.type)?.contentModel === 'inline') return []
-	if (node.type === 'table') return content.flatMap((row) => (row.type === 'tableRow' ? nodeContent(row).flatMap((cell) => (cellTypes.includes(cell.type) ? notLoose(nodeContent(cell)) : [cell])) : [row]))
-	if (node.type !== 'taskList' && !listTypes.includes(node.type)) return notLoose(content)
-	return content.flatMap((child) => (child.type === 'taskItem' ? [] : notLoose(child.type === 'blockTaskItem' ? nodeContent(child) : [child])))
-}
-
-// `heldBlocks` names every block a reduction reads, so each is in `reduction` by then.
+// `reducedBlocks` reduces every block the document holds before any block holding it.
 function reducedBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
 	return reduction.get(node) ?? []
 }
