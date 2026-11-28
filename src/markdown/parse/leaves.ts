@@ -4,7 +4,7 @@ import type { ContainerState } from './containers.ts'
 import type { DirectiveAttributes } from '../directive/syntax.ts'
 import type { Line, LineContext, SourceLine } from './lines.ts'
 import type { Read, SourcePosition } from '../../result.ts'
-import { appendBlock, applyDirectiveLine, endList, lastBlock } from './containers.ts'
+import { appendBlock, applyDirectiveLine, defineLinks, endList, lastBlock } from './containers.ts'
 import { atxHeading, closingCodeFence, decodeTextEscapes, isBlankLine, isThematicBreak, openingCodeFence, openingHtmlBlock, setextHeadingLevel } from '../commonmark/grammar.ts'
 import { bareTableFault, gfmTable, type OpenPipeTable, pipeTableBlock, pipeTableRow } from './pipe-tables.ts'
 import { directiveEscape, malformedDirective, markerOpener, readDirectiveLine } from '../directive/syntax.ts'
@@ -158,7 +158,8 @@ export function closeLeaf(state: ContainerState, leaf: OpenLeaf | undefined, { c
 function takeParagraph(state: ContainerState, leaf: OpenParagraph, claims: Claims): Extract<Block, { kind: 'fault' }> | ParagraphBlock | undefined {
 	const lines = leaf.lines.map((line) => line.text).join('\n')
 	const trailed = claims.directives ? readTrailingMarker(lines, claims) : undefined
-	const text = readLinkDefinitions(state.parsed.definitions, trailed?.text ?? lines)
+	const { definitions, rest: text } = readLinkDefinitions(trailed?.text ?? lines)
+	defineLinks(state, definitions)
 	if (text === '' && trailed !== undefined) return { fault: malformedDirective(`an ${markerOpener}…} marker ends a paragraph holding no text once its link reference definitions are read; ${directiveEscape}`), kind: 'fault', position: leaf.position }
 	if (text === '') return partMarker(state)
 	const kept = leaf.lines[leaf.lines.length - text.split('\n').length]

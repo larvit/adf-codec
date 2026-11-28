@@ -1,18 +1,15 @@
 import type { Block, DirectiveBlock, ListBlock, ParsedBlocks } from './parsed-blocks.ts'
+import type { ContainerStack, EdgeContainer, OpenContainer, OpenDirective } from './container-stack.ts'
 import type { ConvertFault, SourcePosition } from '../../result.ts'
 import type { DirectiveLine } from '../directive/syntax.ts'
+import type { LabelledLinkDefinition } from '../commonmark/link-reference-definitions.ts'
 import type { Line, LineContext } from './lines.ts'
 import { blockDirectiveForm } from '../directive/block.ts'
+import { containerStack } from './container-stack.ts'
 import { directiveEscape, malformedDirective, spellDirectiveCloser } from '../directive/syntax.ts'
 import { holdsThematicBreak, isBlankLine, listMarker, markerInterruptsParagraph, thematicBreakTail, type ThematicBreakTail } from '../commonmark/grammar.ts'
 import { indentedCodeColumns, largestOpenerIndentation, leadingColumns, lineText, removeColumns } from './lines.ts'
 import { readItemMarker } from '../directive/id-marker.ts'
-
-type OpenDirective = { blocks: Block[]; index: number; kind: 'directive'; name: string; parent: Block[]; position: SourcePosition }
-
-type EdgeContainer = Extract<Block, { kind: 'blockquote' }> | { blocks: Block[]; indentation: number; kind: 'item'; list: ListBlock }
-
-type OpenContainer = EdgeContainer | OpenDirective
 
 type ContainerStart = { kind: 'blockquote'; rest: Line } | { fresh: boolean; indentation: number; kind: 'item'; list: ListBlock; rest: Line }
 
@@ -20,29 +17,23 @@ type LeafOpener = { index: number; position: SourcePosition }
 
 // The tree read so far and the containers open in it.
 export type ContainerState = {
-	// The depths in `open` of the open directives of each name.
-	directiveDepths: Map<string, number[]>
-	// The blockquotes and list items in `open`, a directive container being none, each with its depth there.
-	edges: { container: EdgeContainer; depth: number }[]
 	endedLists: Set<ListBlock>
 	// A leaf directive's opener, by the blocks holding it and its name, until a closer faults it.
 	leafOpeners: Map<Block[], Map<string, LeafOpener>>
-	open: OpenContainer[]
+	open: ContainerStack
 	parsed: ParsedBlocks
-	// The index in `edges` of each blockquote.
-	quoteEdges: number[]
 }
 
 // The first container a line opens, with the thematic break its line may hold, which every later opener on the line checks.
 export type ContainerOpening = { start: ContainerStart; tail: ThematicBreakTail | undefined }
 
 export function containerState(): ContainerState {
-	return { directiveDepths: new Map(), edges: [], endedLists: new Set(), leafOpeners: new Map(), open: [], parsed: { blocks: [], definitions: new Map() }, quoteEdges: [] }
+	return { endedLists: new Set(), leafOpeners: new Map(), open: containerStack(), parsed: { blocks: [], definitions: new Map() } }
 }
 
 // The blocks of the innermost open container.
 function currentBlocks(state: ContainerState): Block[] {
-	return state.open.at(-1)?.blocks ?? state.parsed.blocks
+	return state.open.at(state.open.depth() - 1)?.blocks ?? state.parsed.blocks
 }
 
 export function appendBlock(state: ContainerState, block: Block): void {
@@ -59,30 +50,16 @@ export function endList(state: ContainerState): void {
 	if (isList(previous)) state.endedLists.add(previous)
 }
 
-function pushContainer(state: ContainerState, container: OpenContainer): void {
-	const depth = state.open.push(container) - 1
-	if (container.kind === 'directive') entryOf(state.directiveDepths, container.name, () => []).push(depth)
-	else {
-		if (container.kind === 'blockquote') state.quoteEdges.push(state.edges.length)
-		state.edges.push({ container, depth })
+// CommonMark: the first definition of a label is the one a reference takes.
+export function defineLinks(state: ContainerState, definitions: readonly LabelledLinkDefinition[]): void {
+	for (const { definition, label } of definitions) {
+		if (!state.parsed.definitions.has(label)) state.parsed.definitions.set(label, definition)
 	}
-}
-
-function dropContainers(state: ContainerState, depth: number): OpenContainer[] {
-	const dropped = state.open.splice(depth)
-	for (const container of dropped) {
-		if (container.kind === 'directive') state.directiveDepths.get(container.name)?.pop()
-		else {
-			state.edges.pop()
-			if (container.kind === 'blockquote') state.quoteEdges.pop()
-		}
-	}
-	return dropped
 }
 
 // A directive among the containers closed is unclosed, so a fault takes its place.
 export function closeContainersFrom(state: ContainerState, depth: number): void {
-	for (const container of dropContainers(state, depth)) {
+	for (const container of state.open.drop(depth)) {
 		if (container.kind === 'directive') container.parent[container.index] = unclosedDirective(container)
 	}
 }
@@ -97,7 +74,7 @@ export function matchContainers(state: ContainerState, leafOpen: boolean, line: 
 	if (isBlankLine(line.text)) return matchBlankLine(state, leafOpen, line, 0, 0)
 	let quotesPassed = 0
 	let rest = line
-	for (const [index, { container, depth }] of state.edges.entries()) {
+	for (const [index, { container, depth }] of state.open.edges().entries()) {
 		const next = continuesContainer(container, rest)
 		if (next === undefined) return { depth, rest }
 		rest = next
@@ -105,21 +82,21 @@ export function matchContainers(state: ContainerState, leafOpen: boolean, line: 
 		quotesPassed += 1
 		if (isBlankLine(rest.text)) return matchBlankLine(state, leafOpen, rest, index + 1, quotesPassed)
 	}
-	return { depth: state.open.length, rest }
+	return { depth: state.open.depth(), rest }
 }
 
 // A blank line continues every list item up to the next blockquote, so it is matched in one step rather than one per item.
 // A list item begins with at most one blank line: an empty one gives the second up.
 function matchBlankLine(state: ContainerState, leafOpen: boolean, line: Line, from: number, quotesPassed: number): { depth: number; rest: Line } {
-	const { edges } = state
-	const nextQuote = state.quoteEdges[quotesPassed] ?? edges.length
+	const edges = state.open.edges()
+	const nextQuote = state.open.quoteEdge(quotesPassed) ?? edges.length
 	const stop = holdsEmptyItem(state, leafOpen) ? Math.min(nextQuote, edges.length - 1) : nextQuote
-	return { depth: edges[stop]?.depth ?? state.open.length, rest: stop === from ? line : { column: line.column, spaces: 0, text: '' } }
+	return { depth: edges[stop]?.depth ?? state.open.depth(), rest: stop === from ? line : { column: line.column, spaces: 0, text: '' } }
 }
 
 // Only the innermost item is empty: opening a container inside an item gives it a block.
 function holdsEmptyItem(state: ContainerState, leafOpen: boolean): boolean {
-	const innermost = state.edges.at(-1)?.container
+	const innermost = state.open.edges().at(-1)?.container
 	return innermost?.kind === 'item' && innermost.blocks.length === 0 && !leafOpen
 }
 
@@ -137,7 +114,7 @@ function blockquoteRest(opener: Line): Line | undefined {
 export function containerOpening(state: ContainerState, line: Line, paragraphOpen: boolean, depth: number, position: SourcePosition): ContainerOpening | undefined {
 	if (leadingColumns(line) >= indentedCodeColumns) return undefined
 	const tail = thematicBreakTail(lineText(line))
-	const start = containerStart(line, tail, paragraphOpen, state.open[depth], position)
+	const start = containerStart(line, tail, paragraphOpen, state.open.at(depth), position)
 	return start === undefined ? undefined : { start, tail }
 }
 
@@ -195,13 +172,13 @@ function openContainer(state: ContainerState, start: ContainerStart, position: S
 	if (start.kind === 'blockquote') {
 		const blockquote: EdgeContainer = { blocks: [], kind: 'blockquote', position }
 		held.push(blockquote)
-		return pushContainer(state, blockquote)
+		return state.open.push(blockquote)
 	}
 	const list = start.fresh ? (continuedList(held.at(-1), start.list, state.endedLists) ?? start.list) : start.list
 	if (start.fresh && list === start.list) held.push(list)
 	const item: Block[] = []
 	list.items.push(item)
-	pushContainer(state, { blocks: item, indentation: start.indentation, kind: 'item', list })
+	state.open.push({ blocks: item, indentation: start.indentation, kind: 'item', list })
 }
 
 // An empty item closes at the blank line after it, yet the next item continues its list unless that list ended.
@@ -236,8 +213,10 @@ export function applyDirectiveLine(state: ContainerState, directive: DirectiveLi
 function openDirective(state: ContainerState, block: DirectiveBlock): void {
 	const parent = currentBlocks(state)
 	const index = parent.push(block) - 1
-	if (block.blocks === undefined) entryOf(state.leafOpeners, parent, () => new Map<string, LeafOpener>()).set(block.name, { index, position: block.position })
-	else pushContainer(state, { blocks: block.blocks, index, kind: 'directive', name: block.name, parent, position: block.position })
+	if (block.blocks === undefined) {
+		const openers = state.leafOpeners.get(parent) ?? new Map<string, LeafOpener>()
+		state.leafOpeners.set(parent, openers.set(block.name, { index, position: block.position }))
+	} else state.open.push({ blocks: block.blocks, index, kind: 'directive', name: block.name, parent, position: block.position })
 }
 
 function closeDirective(state: ContainerState, name: string, position: SourcePosition): void {
@@ -252,7 +231,7 @@ function closeDirective(state: ContainerState, name: string, position: SourcePos
 		return
 	}
 	closeContainersFrom(state, depth + 1)
-	dropContainers(state, depth)
+	state.open.drop(depth)
 }
 
 function faultLeafOpener(state: ContainerState, name: string, fault: ConvertFault, position: SourcePosition): void {
@@ -266,14 +245,6 @@ function faultLeafOpener(state: ContainerState, name: string, fault: ConvertFaul
 
 // A closer crosses no list item or blockquote edge.
 function openDirectiveDepth(state: ContainerState, name: string): number | undefined {
-	const depth = state.directiveDepths.get(name)?.at(-1)
-	return depth === undefined || depth < (state.edges.at(-1)?.depth ?? -1) ? undefined : depth
-}
-
-function entryOf<K, V>(map: Map<K, V>, key: K, create: () => V): V {
-	const known = map.get(key)
-	if (known !== undefined) return known
-	const created = create()
-	map.set(key, created)
-	return created
+	const depth = state.open.directiveDepth(name)
+	return depth === undefined || depth < (state.open.edges().at(-1)?.depth ?? -1) ? undefined : depth
 }
