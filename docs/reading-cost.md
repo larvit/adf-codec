@@ -1802,3 +1802,20 @@ Read most (opens and searches):
 ## Reading cost, chunk 9e81d14f41d4, finished 2026-11-28T18:16:43Z
 
 50124 new input tokens before the first commit.
+
+## Reading cost, chunk f14fc852c954, finished 2026-11-28T19:28:34Z
+
+96172 new input tokens before the first commit.
+
+Read most (opens and searches):
+
+- `src/canonical-json.test.ts` 7
+- `src/markdown/parse/markdown-to-adf.test.ts` 5
+- `src/canonical-json.ts` 4
+- `src/conformance/corpus.test.ts` 4
+- `src/conformance/property-harness.ts` 4
+- `src/html/data-attributes.ts` 4
+- `src/markdown/directive/block.ts` 4
+- `src/markdown/directive/syntax.ts` 4
+- `src/adf/document.ts` 3
+- `src/html/emit/adf-to-html.test.ts` 3
