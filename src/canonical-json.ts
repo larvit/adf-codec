@@ -21,7 +21,7 @@ export function sameCanonicalJson(one: JsonValue, other: JsonValue): boolean {
 	for (const piece of piecesWithin(one, 'compact', Infinity)) {
 		if (others.next().value !== piece) return false
 	}
-	// No JSON text opens another of two pieces or more, so the other's pieces end here too.
+	// No JSON text is the start of a longer one, a number aside, which is one piece: `other` has ended too.
 	return true
 }
 

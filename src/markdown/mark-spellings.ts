@@ -86,7 +86,7 @@ export function spellMarkAttributes(mark: AdfMark, spelling: MarkSpelling): stri
 	return emptyKeys(mark).length > 0 && spelling.kind !== 'directive' ? undefined : spellMarkVocabulary(mark, spelling.attributes)
 }
 
-// `undefined` where the vocabulary lacks an attribute, types its value otherwise, or spells it past the longest output.
+// `undefined` where the vocabulary lacks an attribute or types its value otherwise, or a value's JSON passes the longest output.
 export function spellMarkVocabulary(mark: AdfMark, vocabulary: AttributeVocabulary): string | undefined {
 	const pairs = vocabularyPairs(nodeAttrs(mark), vocabulary, [])
 	const spelled = pairs === undefined ? undefined : spellVocabulary(pairs)

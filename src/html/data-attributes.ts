@@ -9,7 +9,7 @@ import { parseJsonText } from '../json-text.ts'
 import { serializeCanonicalJson, spellsCanonicalJson } from '../canonical-json.ts'
 import { success } from '../result.ts'
 
-// The attributes a node holds besides those its element writes, as `data-*` attributes sorted by key, a value that is no string as JSON; `undefined` where the node holds what no attribute writes: a mark, an empty key, or an attribute the vocabulary does not hold as that kind (docs/decisions.md §The HTML dialect).
+// The attributes a node holds besides those its element writes, as `data-*` attributes sorted by key, a value that is no string as JSON; `undefined` where the node holds what no attribute writes: a mark, an empty key, an attribute the vocabulary does not hold as that kind (docs/decisions.md §The HTML dialect), or a value whose JSON passes the longest output.
 export function dataAttributes(node: AdfNode, vocabulary: AttributeVocabulary, written: readonly string[]): string | undefined {
 	if (!holdsOnlyAttributes(node, Object.keys(vocabulary))) return undefined
 	const pairs = vocabularyPairs(nodeAttrs(node), vocabulary, written)

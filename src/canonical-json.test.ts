@@ -160,7 +160,7 @@ for (const [name, text] of Object.entries(surrogateCuts)) {
 	})
 }
 
-test('refuses a string past the bound as output too long, without a throw', () => {
+test('refuses a string whose JSON passes the bound', () => {
 	const spelled = serializeCanonicalJson('a'.repeat(longestOutput - 1), 'compact')
 	assert.equal(!spelled.ok && spelled.error.code, 'unsupported-node-shape')
 })
@@ -170,7 +170,7 @@ test('finds two values the same where their canonical JSON is, whatever order th
 	assert.ok(sameCanonicalJson([], []))
 })
 
-test('finds two values different where one spells on past the other, or a piece differs', () => {
+test('finds two values different where one array holds an item more, or a scalar differs', () => {
 	assert.ok(!sameCanonicalJson([1], [1, 2]))
 	assert.ok(!sameCanonicalJson([1, 2], [1]))
 	assert.ok(!sameCanonicalJson({ a: 0 }, { a: -0 }))
