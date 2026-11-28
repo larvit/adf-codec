@@ -1,30 +1,26 @@
 import type { AdfMark, AdfNode } from '../../adf/document.ts'
 import { blockNodeModel, isHeadingLevel } from '../../adf/block-nodes.ts'
-import { cellTypes, itemTypes, layoutOf } from '../../plain-text/layout.ts'
+import { cellTypes, isInline, itemTypes, levelsBelow } from '../../adf/nesting-level.ts'
 import { codeLanguages, linkedAddress, panelColours, spellableAlt, spellableImageUrl, spellableUrl, storedHref } from '../spellings.ts'
 import { failure, success, type ConvertErrorPath, type Result } from '../../result.ts'
 import { identicalMark, identicalMarks, mergeAdjacentText, nodeAttrs, nodeContent, nodeMarks } from '../../adf/document.ts'
-import { imageText, shownCard, taskMarker } from '../../plain-text/shown-node.ts'
-import { inlineNodeModel } from '../../adf/inline-nodes.ts'
+import { imageText, shownCard, taskBullet } from '../../plain-text/shown-node.ts'
 import { largestNesting } from '../../nesting.ts'
 import { listTypes, macroOf, plainTable } from './spelled-blocks.ts'
 import { oneLine, shownText, visibleText } from '../../adf/shown-text.ts'
 
-// `depth`: the sum of `layoutOf`'s `level` over the nodes holding this one; `parent`: the place of the node holding this one, from which a refusal's path is built.
+// `depth`: the sum of `levelsBelow` over the nodes holding this one; `parent`: the place of the node holding this one, from which a refusal's path is built.
 type Place = { depth: number; index: number; node: AdfNode; parent: Place | undefined }
-
-// The reduced form of each block reduced so far.
-type Reduction = Map<AdfNode, AdfNode[]>
 
 const checkedMarkTypes = ['code', 'em', 'strike', 'strong', 'subsup', 'underline']
 const hardBreak: AdfNode = { type: 'hardBreak' }
 const taskTypes = ['blockTaskItem', 'taskItem']
 
-// spec/wiki.md, The lossy writer: the document's blocks as the nodes the lossless writer spells, each keeping the content of what it replaces.
+// spec/wiki.md, The lossy writer: the document's blocks as the nodes the lossless writer spells, each keeping the content of what it replaces. `block` and `blocks` recurse a few frames per level `levelsBelow` counts, so a document past 500 levels is refused first (docs/decisions.md §Nothing recurses unbounded).
 export function lossyForm(content: readonly AdfNode[]): Result<AdfNode[]> {
 	const deep = nodeTooDeep(content)
 	if (deep !== undefined) return failure('unsupported-nesting-depth', `the document nests deeper than the ${largestNesting} levels the lossy wiki writer writes`, pathTo(deep))
-	return success(unnested(withoutBlank(reducedBlocks(content)), 0))
+	return success(unnested(withoutBlank(blocks(content)), 0))
 }
 
 // The first node in document order nested past `largestNesting` levels.
@@ -32,7 +28,7 @@ function nodeTooDeep(content: readonly AdfNode[]): Place | undefined {
 	const pending: Place[] = places(content, 0, undefined)
 	for (let place = pending.pop(); place !== undefined; place = pending.pop()) {
 		if (place.depth > largestNesting) return place
-		append(pending, places(nodeContent(place.node), place.depth + layoutOf(place.node).level, place))
+		append(pending, places(nodeContent(place.node), place.depth + levelsBelow(place.node), place))
 	}
 	return undefined
 }
@@ -46,49 +42,6 @@ function pathTo(place: Place): ConvertErrorPath {
 	const path: (number | string)[] = []
 	for (let held: Place | undefined = place; held !== undefined; held = held.parent) path.push(held.index, 'content')
 	return path.reverse()
-}
-
-// A stack rather than recursion (docs/decisions.md §Nothing recurses unbounded): every block is gathered before the blocks it holds, then reduced after them, so a block's reduction reads only blocks already reduced.
-function reducedBlocks(content: readonly AdfNode[]): AdfNode[] {
-	const gathered: AdfNode[] = []
-	const pending: AdfNode[] = heldBlocks(content)
-	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-		gathered.push(node)
-		if (blockNodeModel(node.type)?.contentModel !== 'inline') append(pending, heldBlocks(nodeContent(node)))
-	}
-	const reduction: Reduction = new Map()
-	for (const node of gathered.reverse()) reduction.set(node, block(node, reduction))
-	return blocks(content, reduction)
-}
-
-// The blocks whose reduced form `blocks` reads for `content`: `blocks` reads an item or a cell as the nodes it holds, so each is replaced by the blocks it holds.
-function heldBlocks(content: readonly AdfNode[]): AdfNode[] {
-	const held: AdfNode[] = []
-	const pending: AdfNode[] = notLoose(content)
-	for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-		if (standsAsItsBlocks(node)) append(pending, notLoose(nodeContent(node)))
-		else held.push(node)
-	}
-	return held
-}
-
-// An item or a cell adds no level (spec/wiki.md, The lossy writer), so a chain of them is unbounded: none takes a reduction of its own, which would copy all it holds at every level.
-function standsAsItsBlocks(node: AdfNode): boolean {
-	return cellTypes.includes(node.type) || itemTypes.includes(node.type)
-}
-
-// `reducedBlocks` reduces every block `heldBlocks` names before the block holding it. A block of inline content is read as one line, so the blocks it holds are never reduced, and a deep line isn't reduced at every level.
-function reducedBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
-	return reduction.get(node) ?? []
-}
-
-// Text or an inline node: it stands in a line.
-function isLoose(node: AdfNode): boolean {
-	return node.type === 'text' || inlineNodeModel(node.type) !== undefined
-}
-
-function notLoose(nodes: readonly AdfNode[]): AdfNode[] {
-	return nodes.filter((node) => !isLoose(node))
 }
 
 // A `{quote}` or a `{panel}` can't hold its own kind, so one inside another of its kind stands as its blocks.
@@ -106,66 +59,70 @@ function unnested(nodes: readonly AdfNode[], held: number): AdfNode[] {
 	return kept
 }
 
-function blocks(nodes: readonly AdfNode[], reduction: Reduction): AdfNode[] {
+function blocks(nodes: readonly AdfNode[]): AdfNode[] {
 	const reduced: AdfNode[] = []
-	let loose: AdfNode[] = []
-	const closeLoose = (): void => {
-		if (loose.length > 0) reduced.push(paragraph(inlines(loose)))
-		loose = []
-	}
-	// `undefined` ends the content of an item or a cell, where its last line closes.
-	const pending: (AdfNode | undefined)[] = [...nodes].reverse()
-	while (pending.length > 0) {
-		const node = pending.pop()
-		if (node !== undefined && isLoose(node)) loose.push(node)
-		else {
-			closeLoose()
-			if (node !== undefined && standsAsItsBlocks(node)) {
-				pending.push(undefined)
-				append(pending, [...nodeContent(node)].reverse())
-			} else if (node !== undefined) append(reduced, reducedBlock(node, reduction))
-		}
-	}
-	closeLoose()
+	for (const node of sameLevelBlocks(nodes)) append(reduced, block(node))
 	return reduced
 }
 
-function block(node: AdfNode, reduction: Reduction): AdfNode[] {
+// The blocks `nodes` hold at their own level: a run of text and inline nodes as one paragraph, and an item or a cell as the blocks it holds. Those two add no level, so a chain of them is opened here, on a stack, where recursion would be unbounded.
+function sameLevelBlocks(nodes: readonly AdfNode[]): AdfNode[] {
+	const held: AdfNode[] = []
+	let line: AdfNode[] = []
+	const endLine = (): void => {
+		if (line.length > 0) held.push({ content: line, type: 'paragraph' })
+		line = []
+	}
+	const open = [nodes.values()]
+	for (let within = open.at(-1); within !== undefined; within = open.at(-1)) {
+		const next = within.next()
+		if (next.done !== true && isInline(next.value)) line.push(next.value)
+		else {
+			endLine()
+			if (next.done === true) open.pop()
+			else if (cellTypes.includes(next.value.type) || itemTypes.includes(next.value.type)) open.push(nodeContent(next.value).values())
+			else held.push(next.value)
+		}
+	}
+	return held
+}
+
+function block(node: AdfNode): AdfNode[] {
 	const content = nodeContent(node)
 	switch (node.type) {
 		case 'blockquote':
-			return container('blockquote', withoutBlank(blocks(content, reduction)))
+			return container('blockquote', withoutBlank(blocks(content)))
 		case 'bulletList':
 		case 'orderedList':
 		case 'taskList':
-			return list(node.type === 'orderedList' ? 'orderedList' : 'bulletList', content, reduction)
+			return list(node.type === 'orderedList' ? 'orderedList' : 'bulletList', content)
 		case 'codeBlock':
 			return codeBlock(node)
 		case 'expand':
 		case 'nestedExpand':
-			return [...titleParagraph(shownText(node)), ...blocks(content, reduction)]
+			return [...titleParagraph(shownText(node)), ...blocks(content)]
 		case 'heading':
 			return heading(node)
 		case 'media':
 			return imageBlock(node)
 		case 'panel':
-			return panel(node, reduction)
+			return panel(node)
 		case 'rule':
 			return [{ type: 'rule' }]
 		case 'table':
-			return table(content, reduction)
+			return table(content)
 		default:
-			return otherBlock(node, reduction)
+			return otherBlock(node)
 	}
 }
 
 // A block of a type with no spelling is its text, then its blocks.
-function otherBlock(node: AdfNode, reduction: Reduction): AdfNode[] {
+function otherBlock(node: AdfNode): AdfNode[] {
 	const content = nodeContent(node)
 	if (blockNodeModel(node.type)?.contentModel === 'inline') return [paragraph(inlines(content))]
 	const shown = shownCard(node) ?? node.text
 	const own = shown === undefined ? [] : [paragraph(inlines(textNodes(shown, [])))]
-	return [...own, ...blocks(content, reduction)]
+	return [...own, ...blocks(content)]
 }
 
 // A loop, since `push(...items)` throws past the engine's argument limit (docs/decisions.md §Nothing spreads an unbounded array).
@@ -197,10 +154,10 @@ function heading(node: AdfNode): AdfNode[] {
 	return content.length === 0 ? [] : [{ attrs: { level }, content, type: 'heading' }]
 }
 
-function panel(node: AdfNode, reduction: Reduction): AdfNode[] {
+function panel(node: AdfNode): AdfNode[] {
 	const { panelType } = nodeAttrs(node)
 	const known = typeof panelType === 'string' && Object.hasOwn(panelColours, panelType)
-	const content = withoutBlank(blocks(nodeContent(node), reduction))
+	const content = withoutBlank(blocks(nodeContent(node)))
 	return content.length === 0 ? [] : [{ attrs: { panelType: known ? panelType : 'info' }, content, type: 'panel' }]
 }
 
@@ -236,23 +193,23 @@ function urlEncoded(url: string): string {
 }
 
 // A list a child holds after an item joins that item's parts, so each item is reduced once.
-function list(type: string, children: readonly AdfNode[], reduction: Reduction): AdfNode[] {
+function list(type: string, children: readonly AdfNode[]): AdfNode[] {
 	const itemParts: AdfNode[][] = []
 	for (const child of children) {
 		const last = itemParts.at(-1)
-		if (last !== undefined && (listTypes.includes(child.type) || child.type === 'taskList')) append(last, reducedBlock(child, reduction))
-		else itemParts.push(itemBlocks(child, reduction))
+		if (last !== undefined && (listTypes.includes(child.type) || child.type === 'taskList')) append(last, block(child))
+		else itemParts.push(itemBlocks(child))
 	}
 	const items = itemParts.flatMap(listItems)
 	return items.length === 0 ? [] : [type === 'orderedList' ? { attrs: { order: 1 }, content: items, type } : { content: items, type }]
 }
 
 // A task item keeps its state as a marker leading its text.
-function itemBlocks(item: AdfNode, reduction: Reduction): AdfNode[] {
-	if (!taskTypes.includes(item.type)) return blocks([item], reduction)
+function itemBlocks(item: AdfNode): AdfNode[] {
+	if (!taskTypes.includes(item.type)) return blocks([item])
 	const content = nodeContent(item)
-	const inner = item.type === 'taskItem' ? [paragraph(inlines(content))] : blocks(content, reduction)
-	const marker = textNode(taskMarker(item), [])
+	const inner = item.type === 'taskItem' ? [paragraph(inlines(content))] : blocks(content)
+	const marker = textNode(taskBullet(item), [])
 	const [first, ...rest] = inner
 	return first?.type === 'paragraph' ? [paragraph(inlines([marker, ...nodeContent(first)])), ...rest] : [paragraph([marker]), ...inner]
 }
@@ -282,22 +239,22 @@ function listItems(parts: readonly AdfNode[]): AdfNode[] {
 	return items.length === 0 ? [{ content: [paragraph([])], type: 'listItem' }] : items
 }
 
-// A table holds rows of cells; what else it holds stands after it, as its blocks.
-function table(rows: readonly AdfNode[], reduction: Reduction): AdfNode[] {
+// A table holds rows of cells. What else it or a row holds stands after it: a block as its blocks, and text or an inline node as `otherBlock` shows it, without its marks, as `adfToPlainText` writes it.
+function table(rows: readonly AdfNode[]): AdfNode[] {
 	const spelled: AdfNode[] = []
 	const after: AdfNode[] = []
 	for (const row of rows) {
-		if (row.type === 'tableRow') append(spelled, tableRow(row, after, reduction))
-		else append(after, isLoose(row) ? otherBlock(row, reduction) : blocks([row], reduction))
+		if (row.type === 'tableRow') append(spelled, tableRow(row, after))
+		else append(after, block(row))
 	}
 	return [...(spelled.length === 0 ? [] : [{ attrs: plainTable, content: spelled, type: 'table' }]), ...after]
 }
 
-function tableRow(row: AdfNode, after: AdfNode[], reduction: Reduction): AdfNode[] {
+function tableRow(row: AdfNode, after: AdfNode[]): AdfNode[] {
 	const cells: AdfNode[] = []
 	for (const cell of nodeContent(row)) {
-		if (cellTypes.includes(cell.type)) cells.push({ content: [paragraph(joinedLines(blocks(nodeContent(cell), reduction).flatMap(lines)))], type: cell.type })
-		else append(after, isLoose(cell) ? otherBlock(cell, reduction) : blocks([cell], reduction))
+		if (cellTypes.includes(cell.type)) cells.push({ content: [paragraph(joinedLines(blocks(nodeContent(cell)).flatMap(lines)))], type: cell.type })
+		else append(after, block(cell))
 	}
 	return cells.length === 0 ? [] : [{ content: cells, type: 'tableRow' }]
 }

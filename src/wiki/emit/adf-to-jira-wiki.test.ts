@@ -873,6 +873,10 @@ test('the lossy writer writes the text a table or a row holds directly after the
 	assert.equal(lossy({ content: [row, text('KEPT-TABLE')], type: 'table' }), '|c|\n\nKEPT-TABLE')
 })
 
+test('the lossy writer keeps the blocks held by a text that a table holds directly', () => {
+	assert.equal(lossy({ content: [{ content: [paragraph(text('KEPT'))], text: 'own', type: 'text' }], type: 'table' }), 'own\n\nKEPT')
+})
+
 for (const [name, node, written] of [
 	['a linked text as plain text', text('L', link), '|c|\n\nL'],
 	['a marked text as plain text', text('KEPT', bold), '|c|\n\nKEPT'],
