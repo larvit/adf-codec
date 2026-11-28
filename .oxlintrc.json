@@ -28,7 +28,7 @@
       }
     },
     {
-      "files": ["src/markdown/*.ts"],
+      "files": ["src/markdown/*.ts", "src/markdown/inline/**"],
       "rules": {
         "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/emit/**", "**/html/**", "**/parse/**", "**/portable/**"], "message": "docs/decisions.md §The source parts by ADF and format" }] }]
       }
