@@ -13,7 +13,7 @@ A function's name says which markdown it reads or writes, and a reader reads tha
 | `commonMarkToAdf` | CommonMark as its spec says: a directive, a pipe table, `~~`, `==` and an `adf:` fence read as CommonMark reads them |
 | `adfToPortableMarkdown`, `portableMarkdownToAdf` | CommonMark, GFM's pipe tables, `~~`, alerts and task markers, and Obsidian's callouts and `==`; no directive and no `adf:` fence |
 
-The calls between markdown and HTML that `todo.md` item 139 ships take their flavour's name too. No
+The calls between markdown and HTML that `todo.md` item 01a256c9-96f8-7230-a41d-4a4c61a7d733 ships take their flavour's name too. No
 `adfToCommonMark`: the portable writer serves every persona a CommonMark writer would. The panel
 picked `portable` 4 of 7 over `plain` 3, `gfm` and `rendered` none: the export readers read it as
 "renders anywhere, lossy", and three readers read `plain` as holding no tables or alerts.
@@ -211,7 +211,7 @@ section (WHATWG HTML §15.3), so no source gets a case of its own:
 An image reads as §An image reads as an image only alone in its paragraph says. Nesting past 500
 levels is `unsupported-nesting-depth`, as everywhere (§Nothing recurses unbounded). A node stands
 where the HTML places it, also where Atlassian's schema forbids it, as in the markdown readers;
-`todo.md` item 222 weighs holding it to the schema, and `todo.md` item 223 reading a cell's spans.
+`todo.md` item 01a256c9-96f8-7230-a41d-4a4692cfacfc weighs holding it to the schema, and `todo.md` item 01a256c9-96f8-7230-a41d-4a42f4a5cbaa reading a cell's spans.
 
 ## Names stay text
 
