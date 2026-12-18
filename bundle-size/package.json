@@ -4,6 +4,6 @@
     "@rollup/plugin-node-resolve": "16.1.0",
     "esbuild": "0.28.2",
     "rollup": "4.71.1",
-    "webpack": "5.113.0"
+    "webpack": "5.114.1"
   }
 }
