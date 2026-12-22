@@ -1,7 +1,7 @@
 : "${EPOCHREALTIME:?the gate times its legs with EPOCHREALTIME — bash 5 or newer}"
 
 bun_image=oven/bun:1.5.0-alpine
-deno_image=denoland/deno:2.9.9
+deno_image=denoland/deno:2.9.10
 firefox_image=selenium/standalone-firefox:160.0.1
 floor_image=node:18.20.8-alpine3.21
 node_image=node:26.15.1-alpine3.24
